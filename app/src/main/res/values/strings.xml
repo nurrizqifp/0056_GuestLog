@@ -1,3 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">GuestLog</string>
+    <string name="app_tagline">Buku Tamu &amp; Verifikasi Kehadiran Pernikahan</string>
+
+    <!-- Navigasi & Umum -->
+    <string name="nav_back">Kembali</string>
+    <string name="btn_retry">Coba Lagi</string>
+    <string name="btn_save">Simpan</string>
+    <string name="btn_cancel">Batal</string>
+    <string name="btn_delete">Hapus</string>
+    <string name="btn_edit">Ubah</string>
+    <string name="btn_close">Tutup</string>
+    <string name="btn_logout">Keluar</string>
+    <string name="loading_message">Memuat data…</string>
+    <string name="empty_data">Belum ada data tersedia.</string>
+    <string name="confirm_delete_title">Konfirmasi Hapus</string>
+
+    <!-- Bottom Nav -->
+    <string name="nav_panitia_home">Beranda</string>
+    <string name="nav_panitia_events">Acara</string>
+    <string name="nav_panitia_categories">Kategori</string>
+    <string name="nav_panitia_users">Pengguna</string>
+    <string name="nav_mempelai_events">Acara Saya</string>
+    <string name="nav_mempelai_files">Berkas</string>
+
+    <!-- Mode Select & Auth -->
+    <string name="title_mode_select">Selamat Datang di GuestLog</string>
+    <string name="subtitle_mode_select">Pilih peran Anda untuk melanjutkan</string>
+    <string name="mode_guest_title">Saya Tamu Undangan</string>
+    <string name="mode_guest_desc">Konfirmasi kehadiran, cek status verifikasi, atau tulis ucapan.</string>
+    <string name="mode_guest_submit">Isi Kehadiran Baru</string>
+    <string name="mode_guest_code">Cek Kode Konfirmasi</string>
+    <string name="mode_staff_title">Login Staf (Panitia / Mempelai)</string>
+    <string name="mode_staff_desc">Kelola acara, verifikasi kehadiran, atau unduh rekap CSV.</string>
+    <string name="mode_register_mempelai">Daftar Akun Mempelai</string>
+
+    <string name="title_login">Masuk Staf</string>
+    <string name="title_register">Registrasi Mempelai</string>
+    <string name="label_name">Nama Lengkap</string>
+    <string name="label_email">Email</string>
+    <string name="label_password">Kata Sandi</string>
+    <string name="btn_login">Masuk</string>
+    <string name="btn_register">Daftar</string>
+    <string name="register_success_info">Registrasi berhasil. Akun Anda berstatus MENUNGGU_AKTIVASI dan perlu diaktifkan oleh Panitia sebelum login.</string>
+    <string name="session_expired_message">Sesi Anda telah berakhir. Silakan login kembali.</string>
+
+    <!-- Panitia -->
+    <string name="title_panitia_home">Beranda Panitia</string>
+    <string name="title_events">Manajemen Acara</string>
+    <string name="title_event_form_create">Tambah Acara</string>
+    <string name="title_event_form_edit">Ubah Acara</string>
+    <string name="title_categories">Kategori Acara</string>
+    <string name="title_users">Pengguna Mempelai</string>
+    <string name="title_verification_list">Antrian Verifikasi</string>
+    <string name="title_verification_detail">Detail Verifikasi</string>
+
+    <!-- Mempelai -->
+    <string name="title_mempelai_home">Acara Saya</string>
+    <string name="title_mempelai_attendance">Daftar Kehadiran</string>
+    <string name="title_mempelai_greetings">Ucapan Tamu</string>
+    <string name="title_local_files">Berkas CSV Tersimpan</string>
+
+    <!-- Tamu -->
+    <string name="title_guest_events">Pilih Acara Aktif</string>
+    <string name="title_guest_submit">Konfirmasi Kehadiran</string>
+    <string name="title_guest_check_code">Cek Kode Konfirmasi</string>
+    <string name="title_guest_greeting">Ucapan untuk Mempelai</string>
 </resources>

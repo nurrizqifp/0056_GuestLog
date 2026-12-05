@@ -15,3 +15,9 @@ Linimasa pengembangan GuestLog ini direkonstruksi dari perubahan proyek yang sud
 - **Konfigurasi Proyek** (`290f08a`, `457e4c9`). Penyiapan dependensi Gradle, konfigurasi jaringan Android, dan pengaturan proyek di Android Studio.
 - **Tema dan Komponen Visual** (`e70c9be`, `8bd6779`). Penerapan tema Material 3, teks antarmuka, dan dimensi layout.
 - **Aset Pernikahan** (`8bd6779`). Penambahan ikon navigasi dan ilustrasi pernikahan.
+
+### 📅 Minggu 2 (30 November–6 Desember 2026)
+
+- **Kontrak API dan Autentikasi** (`01b3793`, `a1ada01`). Penambahan model respons, parser galat, model sesi, dan endpoint autentikasi.
+- **Penyimpanan dan Pembaruan Sesi** (`2406c10`, `be599c2`). Penyimpanan token menggunakan Android Keystore dan DataStore, penambahan header autentikasi, refresh token, dan retry GET.
+- **Repository Autentikasi** (`be599c2`). Implementasi akses sesi staf melalui repository.

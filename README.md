@@ -21,3 +21,9 @@ Linimasa pengembangan GuestLog ini direkonstruksi dari perubahan proyek yang sud
 - **Kontrak API dan Autentikasi** (`01b3793`, `a1ada01`). Penambahan model respons, parser galat, model sesi, dan endpoint autentikasi.
 - **Penyimpanan dan Pembaruan Sesi** (`2406c10`, `be599c2`). Penyimpanan token menggunakan Android Keystore dan DataStore, penambahan header autentikasi, refresh token, dan retry GET.
 - **Repository Autentikasi** (`be599c2`). Implementasi akses sesi staf melalui repository.
+
+### 📅 Minggu 3 (7–13 Desember 2026)
+
+- **Model Data GuestLog** (`bf461e9`, `24983b8`, `2f82c9a`). Pemodelan acara, kategori, pengguna, kehadiran, dan ucapan.
+- **Endpoint Operasional** (`6b7388b`). Definisi endpoint Retrofit untuk fitur GuestLog.
+- **Repository Pengelolaan Panitia** (`6b7388b`). Implementasi repository acara, kategori, dan pengguna.

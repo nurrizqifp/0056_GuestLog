@@ -27,3 +27,9 @@ Linimasa pengembangan GuestLog ini direkonstruksi dari perubahan proyek yang sud
 - **Model Data GuestLog** (`bf461e9`, `24983b8`, `2f82c9a`). Pemodelan acara, kategori, pengguna, kehadiran, dan ucapan.
 - **Endpoint Operasional** (`6b7388b`). Definisi endpoint Retrofit untuk fitur GuestLog.
 - **Repository Pengelolaan Panitia** (`6b7388b`). Implementasi repository acara, kategori, dan pengguna.
+
+### 📅 Minggu 4 (14–20 Desember 2026)
+
+- **Kehadiran, Ucapan, dan Berkas Lokal** (`998de82`, `e020ac9`). Penambahan repository kehadiran dan ucapan serta penyimpanan dan berbagi berkas lokal.
+- **Integrasi Aplikasi dan Komponen Compose** (`6d1513f`, `6491715`). Penyambungan dependency container ke manifest serta penambahan komponen Compose dan formatter.
+- **Layar Autentikasi** (`6491715`). Penambahan splash, pemilihan mode, login staf, dan registrasi mempelai.

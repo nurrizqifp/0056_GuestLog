@@ -33,3 +33,9 @@ Linimasa pengembangan GuestLog ini direkonstruksi dari perubahan proyek yang sud
 - **Kehadiran, Ucapan, dan Berkas Lokal** (`998de82`, `e020ac9`). Penambahan repository kehadiran dan ucapan serta penyimpanan dan berbagi berkas lokal.
 - **Integrasi Aplikasi dan Komponen Compose** (`6d1513f`, `6491715`). Penyambungan dependency container ke manifest serta penambahan komponen Compose dan formatter.
 - **Layar Autentikasi** (`6491715`). Penambahan splash, pemilihan mode, login staf, dan registrasi mempelai.
+
+### 📅 Minggu 5 (21–27 Desember 2026)
+
+- **Beranda Panitia dan Pengelolaan Acara** (`afce691`, `c63d660`). Penambahan beranda, panduan, daftar acara, detail acara, dan formulir acara.
+- **Kategori dan Akun Mempelai** (`3619e94`, `7ccdb66`). Penambahan layar dan ViewModel untuk pengelolaan kategori dan akun mempelai.
+- **Akses Awal Tamu** (`7ccdb66`). Penambahan daftar acara aktif dan pencarian kode konfirmasi.

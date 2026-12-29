@@ -1,10 +1,36 @@
-# GuestLog
+# 0056_GuestLog
 
-Aplikasi Android untuk mengelola daftar tamu undangan, konfirmasi kehadiran, dan buku ucapan pada acara pernikahan.
+Aplikasi Android (Kotlin + Jetpack Compose + Material 3 + Navigation Compose + MVVM) untuk mengelola acara pernikahan, konfirmasi kehadiran tamu dengan kode konfirmasi, verifikasi bukti undangan, ucapan tamu, dan ekspor CSV ke penyimpanan lokal perangkat.
 
-## Deskripsi
+## Arsitektur & Struktur Paket (`com.rizqi.guestlog`)
 
-GuestLog membantu pasangan mempelai dan panitia penerima tamu mengelola undangan pernikahan secara digital. Mempelai dapat mengatur detail acara dan daftar tamu, tamu dapat mengonfirmasi kehadiran serta menulis ucapan doa, dan panitia dapat mencatat pengambilan suvenir di hari H. Rekap kehadiran dan bukti undangan dapat diunduh sebagai file di perangkat.
+Menggunakan pendekatan *layer-based* (Single Activity + Navigation Compose + MVVM + Repository Pattern + Manual DI):
+
+- `apiservice/` — Definisi endpoint Retrofit (`GuestLogApiService`, `AuthApiService`), interceptor auth, retry `GET` (maks 2x), `TokenRefreshAuthenticator`, dan parser error JSON (`ApiErrorParser`).
+- `modeldata/` — DTO `@Serializable`, `ApiResult`, `UserSession`, form state, dan mapper.
+- `repositori/` — `ContainerApp` & `GuestLogApplication`, `TokenCrypto` (Android Keystore AES-GCM), `TokenDataStore` (Preferences DataStore terenkripsi), repository per domain, serta `AndroidLocalFileRepository` (MediaStore + FileProvider).
+- `uicontroller/` & `uicontroller/route/` — Kontrak `NavDestination` dan `GuestLogNavGraph` (role-based bottom navigation untuk `PANITIA` dan `MEMPELAI`).
+- `view/` — Layar Jetpack Compose untuk Tamu, Panitia, dan Mempelai.
+- `viewmodel/` — `StateFlow`-based ViewModels dan `GuestLogViewModelProvider.Factory`.
+- `ui/theme/` — Tema Material 3 (*Warm Ivory, Sage & Gold Accent*).
+
+## Konfigurasi Base URL
+
+- **Debug (`BuildConfig.BASE_URL`):** `http://10.0.2.2:3000/` (terhubung ke backend `0056_API_GuestLog` yang dijalankan lokal di `localhost:3000` untuk Android Emulator, cleartext hanya diizinkan pada `10.0.2.2` / `localhost` di `src/debug/res/xml/network_security_config.xml`).
+- **Release (`BuildConfig.BASE_URL`):** HTTPS wajib (`network_security_config.xml` menolak cleartext).
+
+## Status Fitur (F1 – F8)
+
+| Fitur | Keterangan | Status |
+|---|---|---|
+| F1 | Splash cek sesi, Login Staf, Registrasi Mempelai, Refresh token otomatis & Logout | Selesai |
+| F2 | Manajemen Acara Panitia (CRUDS + Arsip otomatis jika ada kehadiran) | Selesai |
+| F3 | Manajemen Kategori Acara Panitia (CRUDS) | Selesai |
+| F4 | Manajemen Pengguna Mempelai Panitia (CRUDS + Aktivasi/Nonaktif) | Selesai |
+| F5 | Mode Tamu: Daftar acara aktif, Kirim kehadiran + Photo/PDF Picker (≤ 2 MB), Cek/Ubah/Batal via kode 8 karakter | Selesai |
+| F6 | Verifikasi Panitia: Antrian per acara, Input manual wajib catatan, Pratinjau bukti JPG/PNG & PDF, Verifikasi/Tolak | Selesai |
+| F7 | Ucapan Tamu (CRUD via kode setelah TERVERIFIKASI) & Manajemen Ucapan Mempelai | Selesai |
+| F8 | Daftar Kehadiran Mempelai, Unduh CSV via MediaStore ke `Download/GuestLog`, & Kelola Berkas Lokal | Selesai |
 
 ## 4. Progress Mingguan (Weekly Progress)
 
@@ -39,3 +65,11 @@ Linimasa pengembangan GuestLog ini direkonstruksi dari perubahan proyek yang sud
 - **Beranda Panitia dan Pengelolaan Acara** (`afce691`, `c63d660`). Penambahan beranda, panduan, daftar acara, detail acara, dan formulir acara.
 - **Kategori dan Akun Mempelai** (`3619e94`, `7ccdb66`). Penambahan layar dan ViewModel untuk pengelolaan kategori dan akun mempelai.
 - **Akses Awal Tamu** (`7ccdb66`). Penambahan daftar acara aktif dan pencarian kode konfirmasi.
+
+### 📅 Minggu 6 (28–29 Desember 2026)
+
+- **Kehadiran Tamu dan Verifikasi Panitia** (`4954f11`, `6fc0cdf`). Penambahan formulir kehadiran dan ucapan serta antrean dan detail verifikasi.
+- **Pengelolaan oleh Mempelai** (`db8a9fd`). Penambahan layar kehadiran dan ucapan, ekspor CSV, serta pengelolaan berkas lokal.
+- **Integrasi Navigasi** (`8edd6ea`). Penyambungan alur tamu, panitia, dan mempelai ke navigasi utama.
+
+**Total 30 commit lokal**, dengan 4 commit pengembangan dan 1 commit dokumentasi per minggu.

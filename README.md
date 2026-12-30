@@ -7,8 +7,8 @@ Aplikasi Android (Kotlin + Jetpack Compose + Material 3 + Navigation Compose + M
 Menggunakan pendekatan *layer-based* (Single Activity + Navigation Compose + MVVM + Repository Pattern + Manual DI):
 
 - `apiservice/` — Definisi endpoint Retrofit (`GuestLogApiService`, `AuthApiService`), interceptor auth, retry `GET` (maks 2x), `TokenRefreshAuthenticator`, dan parser error JSON (`ApiErrorParser`).
-- `modeldata/` — DTO `@Serializable`, `ApiResult`, `UserSession`, `InputValidators`, form state, dan mapper.
-- `repositori/` — `ContainerApp` & `GuestLogApplication`, `TokenCrypto` (Android Keystore AES-GCM), `TokenDataStore` (Preferences DataStore terenkripsi), repository per domain, serta `AndroidLocalFileRepository` (MediaStore + FileProvider).
+- `modeldata/` — DTO `@Serializable`, `ApiResult`, `UserSession`, `InputValidators`, `RegionModels`, form state, dan mapper.
+- `repositori/` — `ContainerApp` & `GuestLogApplication`, `TokenCrypto` (Android Keystore AES-GCM), `TokenDataStore` (Preferences DataStore terenkripsi), repository per domain, `AssetRegionRepository` (dataset wilayah offline di `assets/`), serta `AndroidLocalFileRepository` (MediaStore + FileProvider).
 - `uicontroller/` & `uicontroller/route/` — Kontrak `NavDestination`, `GuestLogNavGraph` yang dipecah per peran (`Auth`, `Panitia`, `Mempelai`, `Guest`), dan `PrototypeBottomBar`.
 - `view/` — Layar Jetpack Compose untuk Tamu, Panitia, dan Mempelai, komponen UI modular (`Prototype*`, dialog/bagian fitur), serta `Formatters`.
 - `viewmodel/` — `StateFlow`-based ViewModels (termasuk `EventDetailViewModel`) dan `GuestLogViewModelProvider.Factory`.
@@ -75,5 +75,6 @@ Linimasa pengembangan GuestLog ini direkonstruksi dari perubahan proyek yang sud
 - **Modularisasi Komponen dan Layar** (`8b6d35b`, `312194f`). Pemecahan `CommonComponents` ke modul `Prototype*`, penambahan helper DRY, pemisahan dialog dan bagian formulir, serta pembaruan salin kode ke `LocalClipboard`.
 - **Penyempurnaan MVVM dan Navigasi** (`03ab2d6`, `b4dc560`). Ekstraksi `EventDetailViewModel`, penghapusan muat awal ganda, pemecahan `GuestLogNavGraph` per peran, serta sentralisasi dialog logout melalui `AuthViewModel`.
 - **Filter Akun Mempelai dan Kategori Tetap** (`588f8a8`). Penambahan tab filter `Semua` (default aktif) pada layar Akun Mempelai, penghapusan layar/CRUD kategori, serta penguncian pilihan kategori acara ke `Akad` atau `Resepsi`.
+- **Pemilih Alamat Wilayah Indonesia Offline** (`85efc28`). Penambahan aset wilayah resmi offline (`38` Provinsi, `514` Kab/Kota, `7.285` Kecamatan, `83.762` Kelurahan/Desa), dialog 4 tab `AddressRegionPickerDialog`, input manual `Lokasi` di bawah `Alamat`, serta validasi format terstruktur yang selaras dengan API.
 
-**Total 39 commit lokal** di atas 3 commit awal proyek (total 42 commit di repositori).
+**Total 41 commit lokal** di atas 3 commit awal proyek (total 44 commit di repositori).

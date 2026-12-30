@@ -25,6 +25,7 @@ interface ContainerApp {
     val attendanceRepository: AttendanceRepository
     val greetingRepository: GreetingRepository
     val localFileRepository: LocalFileRepository
+    val regionRepository: RegionRepository
 }
 
 class DefaultContainerApp(
@@ -117,6 +118,10 @@ class DefaultContainerApp(
 
     override val localFileRepository: LocalFileRepository by lazy {
         AndroidLocalFileRepository(appContext)
+    }
+
+    override val regionRepository: RegionRepository by lazy {
+        AssetRegionRepository(appContext)
     }
 }
 

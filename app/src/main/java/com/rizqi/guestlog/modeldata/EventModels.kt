@@ -99,7 +99,7 @@ fun EventFormState.toCreateRequest(): CreateEventRequest = CreateEventRequest(
     tanggal = tanggal.trim(),
     waktu = waktu.trim(),
     lokasi = InputValidators.normalizeSpaces(lokasi),
-    alamat = alamat.trim().ifBlank { null },
+    alamat = InputValidators.normalizeSpaces(alamat).ifBlank { null },
     deskripsi = deskripsi.trim().ifBlank { null }
 )
 
@@ -111,7 +111,7 @@ fun EventFormState.toUpdateRequest(): UpdateEventRequest = UpdateEventRequest(
     tanggal = tanggal.trim(),
     waktu = waktu.trim(),
     lokasi = InputValidators.normalizeSpaces(lokasi),
-    alamat = alamat.trim().ifBlank { null },
+    alamat = InputValidators.normalizeSpaces(alamat).ifBlank { null },
     deskripsi = deskripsi.trim().ifBlank { null },
     status = status
 )

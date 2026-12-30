@@ -28,7 +28,8 @@ object GuestLogViewModelProvider {
             EventViewModel(
                 eventRepository = guestLogApplication().container.eventRepository,
                 categoryRepository = guestLogApplication().container.categoryRepository,
-                userRepository = guestLogApplication().container.userRepository
+                userRepository = guestLogApplication().container.userRepository,
+                regionRepository = guestLogApplication().container.regionRepository
             )
         }
         initializer {

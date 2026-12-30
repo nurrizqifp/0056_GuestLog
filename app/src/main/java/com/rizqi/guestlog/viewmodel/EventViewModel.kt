@@ -6,13 +6,18 @@ import com.rizqi.guestlog.modeldata.ApiResult
 import com.rizqi.guestlog.modeldata.CategoryDto
 import com.rizqi.guestlog.modeldata.EventDto
 import com.rizqi.guestlog.modeldata.EventFormState
+import com.rizqi.guestlog.modeldata.IndonesiaRegions
 import com.rizqi.guestlog.modeldata.InputValidators
+import com.rizqi.guestlog.modeldata.RegionItem
 import com.rizqi.guestlog.modeldata.UserDto
+import com.rizqi.guestlog.modeldata.composeEventAddress
+import com.rizqi.guestlog.modeldata.parseStructuredAddress
 import com.rizqi.guestlog.modeldata.toCreateRequest
 import com.rizqi.guestlog.modeldata.toFormState
 import com.rizqi.guestlog.modeldata.toUpdateRequest
 import com.rizqi.guestlog.repositori.CategoryRepository
 import com.rizqi.guestlog.repositori.EventRepository
+import com.rizqi.guestlog.repositori.RegionRepository
 import com.rizqi.guestlog.repositori.UserRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -33,6 +38,11 @@ data class EventFormUiState(
     val form: EventFormState = EventFormState(),
     val categories: List<CategoryDto> = emptyList(),
     val mempelaiUsers: List<UserDto> = emptyList(),
+    val regions: IndonesiaRegions = IndonesiaRegions(),
+    val selectedProvince: RegionItem? = null,
+    val selectedRegency: RegionItem? = null,
+    val selectedDistrict: RegionItem? = null,
+    val selectedVillage: RegionItem? = null,
     val fieldErrors: Map<String, String> = emptyMap(),
     val isLoadingOptions: Boolean = false,
     val isSaving: Boolean = false,
@@ -43,7 +53,8 @@ data class EventFormUiState(
 class EventViewModel(
     private val eventRepository: EventRepository,
     private val categoryRepository: CategoryRepository,
-    private val userRepository: UserRepository
+    private val userRepository: UserRepository,
+    private val regionRepository: RegionRepository
 ) : ViewModel() {
 
     private val _listState = MutableStateFlow(EventListUiState())
@@ -110,6 +121,7 @@ class EventViewModel(
             _formState.value = EventFormUiState(isLoadingOptions = true)
             val categoriesRes = categoryRepository.getCategories()
             val usersRes = userRepository.getUsers(status = "AKTIF")
+            val regions = regionRepository.getIndonesiaRegions()
             val categories = (categoriesRes as? ApiResult.Success)?.data ?: emptyList()
             val mempelaiList = ((usersRes as? ApiResult.Success)?.data ?: emptyList())
                 .filter { it.role == "MEMPELAI" }
@@ -117,11 +129,31 @@ class EventViewModel(
             var initialForm = EventFormState()
             var loadError: String? = null
             var effectiveMempelaiList = mempelaiList
+            var province: RegionItem? = null
+            var regency: RegionItem? = null
+            var district: RegionItem? = null
+            var village: RegionItem? = null
             if (eventId != null && eventId > 0) {
                 when (val detailRes = eventRepository.getEventDetail(eventId)) {
                     is ApiResult.Success -> {
                         val detail = detailRes.data
                         initialForm = detail.toFormState()
+                        val parsedAddress = parseStructuredAddress(
+                            alamat = initialForm.alamat,
+                            regions = regions
+                        )
+                        province = parsedAddress.province
+                        regency = parsedAddress.regency
+                        district = parsedAddress.district
+                        if (district != null) {
+                            val loadedVillages = regionRepository.getVillages(district.code)
+                            val villageName = parsedAddress.villageName
+                            if (!villageName.isNullOrBlank()) {
+                                village = loadedVillages.firstOrNull {
+                                    it.name.equals(villageName, ignoreCase = true)
+                                }
+                            }
+                        }
                         val ownerId = detail.mempelaiId
                         if (ownerId != null && effectiveMempelaiList.none { it.id == ownerId }) {
                             effectiveMempelaiList = effectiveMempelaiList + UserDto(
@@ -141,8 +173,42 @@ class EventViewModel(
                 form = initialForm,
                 categories = categories,
                 mempelaiUsers = effectiveMempelaiList,
+                regions = regions,
+                selectedProvince = province,
+                selectedRegency = regency,
+                selectedDistrict = district,
+                selectedVillage = village,
                 isLoadingOptions = false,
                 errorMessage = loadError
+            )
+        }
+    }
+
+    suspend fun loadVillages(districtCode: String): List<RegionItem> =
+        regionRepository.getVillages(districtCode)
+
+    fun selectAddress(
+        province: RegionItem,
+        regency: RegionItem,
+        district: RegionItem,
+        village: RegionItem
+    ) {
+        _formState.update { state ->
+            state.copy(
+                form = state.form.copy(
+                    alamat = composeEventAddress(
+                        villageName = village.name,
+                        districtName = district.name,
+                        regencyName = regency.name,
+                        provinceName = province.name
+                    )
+                ),
+                selectedProvince = province,
+                selectedRegency = regency,
+                selectedDistrict = district,
+                selectedVillage = village,
+                fieldErrors = state.fieldErrors - "alamat",
+                errorMessage = null
             )
         }
     }
@@ -180,7 +246,8 @@ class EventViewModel(
         )?.let { errors["lokasi"] = it }
         InputValidators.validateAddress(
             value = form.alamat,
-            maxLen = 200
+            maxLen = 200,
+            required = true
         )?.let { errors["alamat"] = it }
         InputValidators.validateMeaningfulText(
             value = form.deskripsi,

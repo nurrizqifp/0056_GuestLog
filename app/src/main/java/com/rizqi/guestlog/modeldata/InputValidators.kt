@@ -16,6 +16,7 @@ object InputValidators {
     private val whitespaceRegex = Regex("""\s""")
     private val controlTabNewlineRegex = Regex("""[\t\r\n]""")
     private val multiSpaceRegex = Regex(""" +""")
+    private val kecPrefixRegex = Regex("""^Kec\.\s+""", RegexOption.IGNORE_CASE)
     private val emailRegex = Regex(
         """^[a-zA-Z0-9](?:[a-zA-Z0-9._%+-]{0,62}[a-zA-Z0-9])?@(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,}$"""
     )
@@ -116,14 +117,34 @@ object InputValidators {
         }
     }
 
-    fun validateAddress(value: String, maxLen: Int): String? {
-        val trimmed = value.trim()
-        if (trimmed.isEmpty()) return null
+    fun isStructuredIndonesianAddress(value: String): Boolean {
+        val parts = value.split(",").map { it.trim() }.filter { it.isNotEmpty() }
+        if (parts.size < 4) return false
+        val provincePart = parts.last()
+        val regencyPart = parts[parts.size - 2]
+        val districtRaw = parts[parts.size - 3]
+        if (!kecPrefixRegex.containsMatchIn(districtRaw)) return false
+        val districtPart = districtRaw.replace(kecPrefixRegex, "").trim()
+        val villagePart = parts.dropLast(3).joinToString(", ").trim()
+        return hasMinLetters(villagePart, 2) &&
+            hasMinLetters(districtPart, 2) &&
+            hasMinLetters(regencyPart, 2) &&
+            hasMinLetters(provincePart, 2)
+    }
+
+    fun validateAddress(value: String, maxLen: Int, required: Boolean = true): String? {
+        val trimmed = normalizeSpaces(value)
+        if (trimmed.isEmpty()) {
+            return if (required) "Alamat wajib dipilih hingga Kelurahan / Desa" else null
+        }
         return when {
             trimmed.contains('<') || trimmed.contains('>') -> "Alamat tidak boleh mengandung karakter < atau >"
             trimmed.length > maxLen -> "Alamat maksimal $maxLen karakter"
             !addressAllowedRegex.matches(trimmed) -> "Alamat mengandung karakter yang tidak valid"
             !hasMinLetters(trimmed, 2) -> "Alamat harus mengandung minimal 2 huruf"
+            !isStructuredIndonesianAddress(trimmed) -> {
+                "Alamat harus berformat wilayah resmi (Kelurahan/Desa, Kec. Kecamatan, Kabupaten/Kota, Provinsi)"
+            }
             else -> null
         }
     }

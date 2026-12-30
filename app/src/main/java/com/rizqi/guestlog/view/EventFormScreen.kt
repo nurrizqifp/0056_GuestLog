@@ -80,6 +80,7 @@ fun EventFormScreen(
     }
 
     var mempelaiExpanded by remember { mutableStateOf(false) }
+    var showAddressPicker by remember { mutableStateOf(false) }
 
     val fieldColors = prototypeTextFieldColors()
 
@@ -288,30 +289,53 @@ fun EventFormScreen(
                 }
             }
 
+            FormFieldLabel("Alamat")
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { showAddressPicker = true }
+            ) {
+                OutlinedTextField(
+                    value = form.alamat,
+                    onValueChange = {},
+                    readOnly = true,
+                    enabled = false,
+                    placeholder = { Text("Pilih Provinsi, Kab/Kota, Kecamatan, Kel/Desa") },
+                    leadingIcon = { FieldIcon(R.drawable.ic_map_pin_5838eb) },
+                    trailingIcon = {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_chevron_down_5838eb),
+                            contentDescription = null,
+                            tint = VioletPrimary,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    },
+                    maxLines = 3,
+                    isError = state.fieldErrors["alamat"] != null,
+                    supportingText = {
+                        Text(
+                            state.fieldErrors["alamat"]
+                                ?: "Ketuk untuk memilih wilayah resmi secara berurutan"
+                        )
+                    },
+                    shape = RoundedCornerShape(20.dp),
+                    colors = fieldColors,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+
             FormFieldLabel("Lokasi")
             OutlinedTextField(
                 value = form.lokasi,
                 onValueChange = { v -> viewModel.updateForm { it.copy(lokasi = v) } },
-                placeholder = { Text("Contoh: Gedung Serbaguna Kartika") },
+                placeholder = { Text("Contoh: Gedung Serbaguna Kartika, Hotel Tentrem, atau Kediaman Mempelai") },
                 leadingIcon = { FieldIcon(R.drawable.ic_map_pin_5838eb) },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
                 isError = state.fieldErrors["lokasi"] != null,
-                supportingText = state.fieldErrors["lokasi"]?.let { { Text(it) } },
-                shape = RoundedCornerShape(20.dp),
-                colors = fieldColors,
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            FormFieldLabel("Alamat (opsional)")
-            OutlinedTextField(
-                value = form.alamat,
-                onValueChange = { v -> viewModel.updateForm { it.copy(alamat = v) } },
-                placeholder = { Text("Jl. Sudirman No. 12") },
-                leadingIcon = { FieldIcon(R.drawable.ic_map_pin_5838eb) },
-                maxLines = 2,
-                isError = state.fieldErrors["alamat"] != null,
-                supportingText = state.fieldErrors["alamat"]?.let { { Text(it) } },
+                supportingText = {
+                    Text(state.fieldErrors["lokasi"] ?: "Nama gedung, hotel, masjid, atau tempat acara")
+                },
                 shape = RoundedCornerShape(20.dp),
                 colors = fieldColors,
                 modifier = Modifier.fillMaxWidth()
@@ -370,6 +394,22 @@ fun EventFormScreen(
                 onClick = viewModel::saveEvent
             )
         }
+    }
+
+    if (showAddressPicker) {
+        AddressRegionPickerDialog(
+            regions = state.regions,
+            initialProvince = state.selectedProvince,
+            initialRegency = state.selectedRegency,
+            initialDistrict = state.selectedDistrict,
+            initialVillage = state.selectedVillage,
+            onLoadVillages = viewModel::loadVillages,
+            onAddressSelected = { prov, reg, dist, vill ->
+                viewModel.selectAddress(prov, reg, dist, vill)
+                showAddressPicker = false
+            },
+            onDismiss = { showAddressPicker = false }
+        )
     }
 }
 

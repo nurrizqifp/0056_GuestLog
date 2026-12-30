@@ -25,7 +25,7 @@ Menggunakan pendekatan *layer-based* (Single Activity + Navigation Compose + MVV
 |---|---|---|
 | F1 | Splash cek sesi, Login Staf, Registrasi Mempelai, Refresh token otomatis & Logout | Selesai |
 | F2 | Manajemen Acara Panitia (CRUDS + Arsip otomatis jika ada kehadiran) | Selesai |
-| F3 | Manajemen Kategori Acara Panitia (CRUDS) | Selesai |
+| F3 | Kategori acara tetap (`Akad` & `Resepsi`) tanpa CRUD | Selesai |
 | F4 | Manajemen Pengguna Mempelai Panitia (CRUDS + Aktivasi/Nonaktif) | Selesai |
 | F5 | Mode Tamu: Daftar acara aktif, Kirim kehadiran + Photo/PDF Picker (≤ 2 MB), Cek/Ubah/Batal via kode 8 karakter | Selesai |
 | F6 | Verifikasi Panitia: Antrian per acara, Input manual wajib catatan, Pratinjau bukti JPG/PNG & PDF, Verifikasi/Tolak | Selesai |
@@ -74,5 +74,6 @@ Linimasa pengembangan GuestLog ini direkonstruksi dari perubahan proyek yang sud
 - **Validasi Input dan Koneksi Lokal** (`6c70110`, `e61c776`). Penyesuaian `targetSdk` 36 untuk koneksi API lokal emulator, penambahan `InputValidators`, normalisasi spasi, serta pemeriksaan ukuran dan magic bytes unggahan.
 - **Modularisasi Komponen dan Layar** (`8b6d35b`, `312194f`). Pemecahan `CommonComponents` ke modul `Prototype*`, penambahan helper DRY, pemisahan dialog dan bagian formulir, serta pembaruan salin kode ke `LocalClipboard`.
 - **Penyempurnaan MVVM dan Navigasi** (`03ab2d6`, `b4dc560`). Ekstraksi `EventDetailViewModel`, penghapusan muat awal ganda, pemecahan `GuestLogNavGraph` per peran, serta sentralisasi dialog logout melalui `AuthViewModel`.
+- **Filter Akun Mempelai dan Kategori Tetap** (`588f8a8`). Penambahan tab filter `Semua` (default aktif) pada layar Akun Mempelai, penghapusan layar/CRUD kategori, serta penguncian pilihan kategori acara ke `Akad` atau `Resepsi`.
 
-**Total 37 commit lokal** di atas 3 commit awal proyek (total 40 commit di repositori).
+**Total 39 commit lokal** di atas 3 commit awal proyek (total 42 commit di repositori).

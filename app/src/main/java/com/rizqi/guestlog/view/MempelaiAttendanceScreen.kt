@@ -33,11 +33,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -49,7 +47,6 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.rizqi.guestlog.R
-import com.rizqi.guestlog.repositori.GuestLogApplication
 import com.rizqi.guestlog.ui.theme.BgLavenderWhite
 import com.rizqi.guestlog.ui.theme.CoupleSerifItalicStyle
 import com.rizqi.guestlog.ui.theme.InkMuted
@@ -59,25 +56,21 @@ import com.rizqi.guestlog.ui.theme.SurfaceWhite
 import com.rizqi.guestlog.ui.theme.VioletPrimary
 import com.rizqi.guestlog.viewmodel.GuestLogViewModelProvider
 import com.rizqi.guestlog.viewmodel.MempelaiAttendanceViewModel
-import kotlinx.coroutines.launch
 
 @Composable
 fun MempelaiAttendanceScreen(
     eventId: Int?,
     onOpenLocalFiles: () -> Unit,
     onHelpClick: () -> Unit,
-    onLoggedOut: () -> Unit,
+    onLogoutClick: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: MempelaiAttendanceViewModel = viewModel(factory = GuestLogViewModelProvider.Factory)
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val lifecycleOwner = LocalLifecycleOwner.current
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
 
     var eventMenuExpanded by remember { mutableStateOf(false) }
-    var showLogoutDialog by remember { mutableStateOf(false) }
 
     DisposableEffect(lifecycleOwner, eventId) {
         val observer = LifecycleEventObserver { _, event ->
@@ -111,7 +104,7 @@ fun MempelaiAttendanceScreen(
         topBar = {
             GuestLogBrandTopBar(
                 onHelpClick = onHelpClick,
-                onLogoutClick = { showLogoutDialog = true }
+                onLogoutClick = onLogoutClick
             )
         },
         modifier = modifier
@@ -275,19 +268,5 @@ fun MempelaiAttendanceScreen(
                 Spacer(modifier = Modifier.height(14.dp))
             }
         }
-    }
-
-    if (showLogoutDialog) {
-        LogoutConfirmDialog(
-            onConfirm = {
-                showLogoutDialog = false
-                val app = context.applicationContext as GuestLogApplication
-                scope.launch {
-                    app.container.authRepository.logout()
-                    onLoggedOut()
-                }
-            },
-            onDismiss = { showLogoutDialog = false }
-        )
     }
 }

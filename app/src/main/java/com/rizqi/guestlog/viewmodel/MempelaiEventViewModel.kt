@@ -33,10 +33,6 @@ class MempelaiEventViewModel(
     private val _uiState = MutableStateFlow(MempelaiHomeUiState())
     val uiState: StateFlow<MempelaiHomeUiState> = _uiState.asStateFlow()
 
-    init {
-        loadMyEvents()
-    }
-
     fun loadMyEvents() {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
@@ -76,13 +72,6 @@ class MempelaiEventViewModel(
                     }
                 }
             }
-        }
-    }
-
-    fun logout(onComplete: () -> Unit) {
-        viewModelScope.launch {
-            authRepository.logout()
-            onComplete()
         }
     }
 }

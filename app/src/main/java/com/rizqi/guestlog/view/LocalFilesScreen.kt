@@ -38,7 +38,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.rizqi.guestlog.R
 import com.rizqi.guestlog.modeldata.DownloadedCsvFile
-import com.rizqi.guestlog.repositori.GuestLogApplication
 import com.rizqi.guestlog.ui.theme.BgLavenderWhite
 import com.rizqi.guestlog.ui.theme.InkMuted
 import com.rizqi.guestlog.ui.theme.InkPrimary
@@ -51,7 +50,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun LocalFilesScreen(
     onHelpClick: () -> Unit,
-    onLoggedOut: () -> Unit,
+    onLogoutClick: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: LocalFilesViewModel = viewModel(factory = GuestLogViewModelProvider.Factory)
 ) {
@@ -62,7 +61,6 @@ fun LocalFilesScreen(
     val scope = rememberCoroutineScope()
 
     var deletingFile by remember { mutableStateOf<DownloadedCsvFile?>(null) }
-    var showLogoutDialog by remember { mutableStateOf(false) }
 
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
@@ -88,7 +86,7 @@ fun LocalFilesScreen(
         topBar = {
             GuestLogBrandTopBar(
                 onHelpClick = onHelpClick,
-                onLogoutClick = { showLogoutDialog = true }
+                onLogoutClick = onLogoutClick
             )
         },
         modifier = modifier
@@ -200,20 +198,6 @@ fun LocalFilesScreen(
                 deletingFile = null
             },
             onDismiss = { deletingFile = null }
-        )
-    }
-
-    if (showLogoutDialog) {
-        LogoutConfirmDialog(
-            onConfirm = {
-                showLogoutDialog = false
-                val app = context.applicationContext as GuestLogApplication
-                scope.launch {
-                    app.container.authRepository.logout()
-                    onLoggedOut()
-                }
-            },
-            onDismiss = { showLogoutDialog = false }
         )
     }
 }

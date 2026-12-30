@@ -13,14 +13,16 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -32,14 +34,13 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -49,9 +50,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.rizqi.guestlog.R
 import com.rizqi.guestlog.modeldata.CategoryDto
-import com.rizqi.guestlog.repositori.GuestLogApplication
 import com.rizqi.guestlog.ui.theme.BgLavenderWhite
-import com.rizqi.guestlog.ui.theme.BorderSoft
 import com.rizqi.guestlog.ui.theme.CrimsonError
 import com.rizqi.guestlog.ui.theme.InkMuted
 import com.rizqi.guestlog.ui.theme.InkPrimary
@@ -62,25 +61,21 @@ import com.rizqi.guestlog.ui.theme.SurfaceWhite
 import com.rizqi.guestlog.ui.theme.VioletPrimary
 import com.rizqi.guestlog.viewmodel.CategoryViewModel
 import com.rizqi.guestlog.viewmodel.GuestLogViewModelProvider
-import kotlinx.coroutines.launch
 
 @Composable
 fun CategoryScreen(
     onHelpClick: () -> Unit,
-    onLoggedOut: () -> Unit,
+    onLogoutClick: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: CategoryViewModel = viewModel(factory = GuestLogViewModelProvider.Factory)
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val lifecycleOwner = LocalLifecycleOwner.current
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
 
     var showFormDialog by remember { mutableStateOf(false) }
     var editingCategory by remember { mutableStateOf<CategoryDto?>(null) }
     var deletingCategory by remember { mutableStateOf<CategoryDto?>(null) }
-    var showLogoutDialog by remember { mutableStateOf(false) }
 
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
@@ -114,7 +109,7 @@ fun CategoryScreen(
         topBar = {
             GuestLogBrandTopBar(
                 onHelpClick = onHelpClick,
-                onLogoutClick = { showLogoutDialog = true }
+                onLogoutClick = onLogoutClick
             )
         },
         modifier = modifier
@@ -250,6 +245,7 @@ fun CategoryScreen(
             isSubmitting = state.isSubmitting,
             dialogError = state.dialogError,
             fieldErrors = state.fieldErrors,
+            onClearFieldError = viewModel::clearFieldError,
             onSave = { name, desc -> viewModel.saveCategory(editingCategory?.id, name, desc) },
             onDismiss = {
                 showFormDialog = false
@@ -270,20 +266,6 @@ fun CategoryScreen(
             onDismiss = { deletingCategory = null }
         )
     }
-
-    if (showLogoutDialog) {
-        LogoutConfirmDialog(
-            onConfirm = {
-                showLogoutDialog = false
-                val app = context.applicationContext as GuestLogApplication
-                scope.launch {
-                    app.container.authRepository.logout()
-                    onLoggedOut()
-                }
-            },
-            onDismiss = { showLogoutDialog = false }
-        )
-    }
 }
 
 @Composable
@@ -292,18 +274,14 @@ private fun CategoryFormDialog(
     isSubmitting: Boolean,
     dialogError: String?,
     fieldErrors: Map<String, String>,
+    onClearFieldError: (String) -> Unit,
     onSave: (String, String) -> Unit,
     onDismiss: () -> Unit
 ) {
     var name by remember(initial) { mutableStateOf(initial?.namaKategori.orEmpty()) }
     var description by remember(initial) { mutableStateOf(initial?.deskripsi.orEmpty()) }
 
-    val fieldColors = OutlinedTextFieldDefaults.colors(
-        focusedContainerColor = BgLavenderWhite,
-        unfocusedContainerColor = BgLavenderWhite,
-        focusedBorderColor = VioletPrimary,
-        unfocusedBorderColor = BorderSoft
-    )
+    val fieldColors = prototypeTextFieldColors(containerColor = BgLavenderWhite)
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -317,13 +295,20 @@ private fun CategoryFormDialog(
             )
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.verticalScroll(rememberScrollState())
+            ) {
                 OutlinedTextField(
                     value = name,
-                    onValueChange = { name = it },
+                    onValueChange = {
+                        name = it
+                        onClearFieldError("namaKategori")
+                    },
                     label = { Text("Nama kategori") },
                     placeholder = { Text("Contoh: Resepsi") },
                     singleLine = true,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
                     isError = fieldErrors["namaKategori"] != null,
                     supportingText = fieldErrors["namaKategori"]?.let { { Text(it) } },
                     shape = RoundedCornerShape(18.dp),
@@ -332,9 +317,14 @@ private fun CategoryFormDialog(
                 )
                 OutlinedTextField(
                     value = description,
-                    onValueChange = { description = it },
+                    onValueChange = {
+                        description = it
+                        onClearFieldError("deskripsi")
+                    },
                     label = { Text("Deskripsi (opsional)") },
                     maxLines = 3,
+                    isError = fieldErrors["deskripsi"] != null,
+                    supportingText = fieldErrors["deskripsi"]?.let { { Text(it) } },
                     shape = RoundedCornerShape(18.dp),
                     colors = fieldColors,
                     modifier = Modifier.fillMaxWidth()

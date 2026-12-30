@@ -31,10 +31,6 @@ class PanitiaHomeViewModel(
     private val _uiState = MutableStateFlow(PanitiaHomeUiState())
     val uiState: StateFlow<PanitiaHomeUiState> = _uiState.asStateFlow()
 
-    init {
-        loadDashboard()
-    }
-
     fun loadDashboard() {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
@@ -73,13 +69,6 @@ class PanitiaHomeViewModel(
                     }
                 }
             }
-        }
-    }
-
-    fun logout(onComplete: () -> Unit) {
-        viewModelScope.launch {
-            authRepository.logout()
-            onComplete()
         }
     }
 }

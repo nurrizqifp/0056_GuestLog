@@ -25,9 +25,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -62,13 +59,12 @@ fun PanitiaHomeScreen(
     onOpenUsers: () -> Unit,
     onOpenEventDetail: (eventId: Int) -> Unit,
     onHelpClick: () -> Unit,
-    onLoggedOut: () -> Unit,
+    onLogoutClick: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: PanitiaHomeViewModel = viewModel(factory = GuestLogViewModelProvider.Factory)
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val lifecycleOwner = LocalLifecycleOwner.current
-    var showLogoutDialog by remember { mutableStateOf(false) }
 
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
@@ -85,7 +81,7 @@ fun PanitiaHomeScreen(
         topBar = {
             GuestLogBrandTopBar(
                 onHelpClick = onHelpClick,
-                onLogoutClick = { showLogoutDialog = true }
+                onLogoutClick = onLogoutClick
             )
         },
         modifier = modifier
@@ -347,16 +343,6 @@ fun PanitiaHomeScreen(
                 }
             }
         }
-    }
-
-    if (showLogoutDialog) {
-        LogoutConfirmDialog(
-            onConfirm = {
-                showLogoutDialog = false
-                viewModel.logout(onLoggedOut)
-            },
-            onDismiss = { showLogoutDialog = false }
-        )
     }
 }
 

@@ -19,6 +19,7 @@ import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.MultipartBody
 import okhttp3.RequestBody.Companion.toRequestBody
+import java.io.ByteArrayOutputStream
 
 interface AttendanceRepository {
     suspend fun submitAttendance(
@@ -237,30 +238,8 @@ class NetworkAttendanceRepository(
 
     private fun buildProofPart(uri: Uri): ApiResult<MultipartBody.Part> {
         val resolver = appContext.contentResolver
-        val mimeType = resolver.getType(uri) ?: "application/octet-stream"
-        val allowedMimes = setOf("image/jpeg", "image/jpg", "image/png", "application/pdf")
-        if (mimeType !in allowedMimes) {
-            return ApiResult.Error(
-                code = "INVALID_FILE_TYPE",
-                message = "Format berkas harus JPG, PNG, atau PDF.",
-                fields = mapOf("bukti" to "Format berkas harus JPG, PNG, atau PDF.")
-            )
-        }
-
-        val fileName = resolveFileName(uri) ?: when (mimeType) {
-            "application/pdf" -> "bukti.pdf"
-            "image/png" -> "bukti.png"
-            else -> "bukti.jpg"
-        }
-
-        val bytes = resolver.openInputStream(uri)?.use { it.readBytes() }
-            ?: return ApiResult.Error(
-                code = "FILE_READ_ERROR",
-                message = "Gagal membaca berkas yang dipilih.",
-                fields = mapOf("bukti" to "Gagal membaca berkas.")
-            )
-
-        if (bytes.size > maxProofSizeBytes) {
+        val reportedSize = resolveFileSize(uri)
+        if (reportedSize != null && reportedSize > maxProofSizeBytes) {
             return ApiResult.Error(
                 code = "FILE_TOO_LARGE",
                 message = "Ukuran berkas maksimal 2 MB.",
@@ -268,8 +247,91 @@ class NetworkAttendanceRepository(
             )
         }
 
-        val requestBody = bytes.toRequestBody(mimeType.toMediaTypeOrNull())
+        val bytes = resolver.openInputStream(uri)?.use { input ->
+            val output = ByteArrayOutputStream()
+            val buffer = ByteArray(8 * 1024)
+            var total = 0
+            while (true) {
+                val read = input.read(buffer)
+                if (read == -1) break
+                total += read
+                if (total > maxProofSizeBytes) {
+                    return ApiResult.Error(
+                        code = "FILE_TOO_LARGE",
+                        message = "Ukuran berkas maksimal 2 MB.",
+                        fields = mapOf("bukti" to "Ukuran berkas melebihi 2 MB.")
+                    )
+                }
+                output.write(buffer, 0, read)
+            }
+            output.toByteArray()
+        } ?: return ApiResult.Error(
+            code = "FILE_READ_ERROR",
+            message = "Gagal membaca berkas yang dipilih.",
+            fields = mapOf("bukti" to "Gagal membaca berkas.")
+        )
+
+        val detectedMime = detectMimeFromMagicBytes(bytes)
+            ?: return ApiResult.Error(
+                code = "INVALID_FILE_TYPE",
+                message = "Format berkas harus JPG, PNG, atau PDF.",
+                fields = mapOf("bukti" to "Isi berkas bukan JPG, PNG, atau PDF yang valid.")
+            )
+
+        val fileName = resolveFileName(uri) ?: when (detectedMime) {
+            "application/pdf" -> "bukti.pdf"
+            "image/png" -> "bukti.png"
+            else -> "bukti.jpg"
+        }
+
+        val requestBody = bytes.toRequestBody(detectedMime.toMediaTypeOrNull())
         return ApiResult.Success(MultipartBody.Part.createFormData("bukti", fileName, requestBody))
+    }
+
+    private fun detectMimeFromMagicBytes(bytes: ByteArray): String? {
+        if (bytes.size >= 3 &&
+            (bytes[0].toInt() and 0xFF) == 0xFF &&
+            (bytes[1].toInt() and 0xFF) == 0xD8 &&
+            (bytes[2].toInt() and 0xFF) == 0xFF
+        ) {
+            return "image/jpeg"
+        }
+        if (bytes.size >= 8 &&
+            (bytes[0].toInt() and 0xFF) == 0x89 &&
+            (bytes[1].toInt() and 0xFF) == 0x50 &&
+            (bytes[2].toInt() and 0xFF) == 0x4E &&
+            (bytes[3].toInt() and 0xFF) == 0x47 &&
+            (bytes[4].toInt() and 0xFF) == 0x0D &&
+            (bytes[5].toInt() and 0xFF) == 0x0A &&
+            (bytes[6].toInt() and 0xFF) == 0x1A &&
+            (bytes[7].toInt() and 0xFF) == 0x0A
+        ) {
+            return "image/png"
+        }
+        if (bytes.size >= 5 &&
+            bytes[0] == '%'.code.toByte() &&
+            bytes[1] == 'P'.code.toByte() &&
+            bytes[2] == 'D'.code.toByte() &&
+            bytes[3] == 'F'.code.toByte() &&
+            bytes[4] == '-'.code.toByte()
+        ) {
+            return "application/pdf"
+        }
+        return null
+    }
+
+    private fun resolveFileSize(uri: Uri): Long? {
+        return runCatching {
+            appContext.contentResolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)
+                ?.use { cursor ->
+                    if (cursor.moveToFirst()) {
+                        val idx = cursor.getColumnIndex(OpenableColumns.SIZE)
+                        if (idx >= 0 && !cursor.isNull(idx)) cursor.getLong(idx) else null
+                    } else {
+                        null
+                    }
+                }
+        }.getOrNull()
     }
 
     private fun resolveFileName(uri: Uri): String? {

@@ -70,7 +70,9 @@ data class EventFormState(
     val lokasi: String = "",
     val alamat: String = "",
     val deskripsi: String = "",
-    val status: String = "AKTIF"
+    val status: String = "AKTIF",
+    val originalTanggal: String? = null,
+    val originalWaktu: String? = null
 )
 
 fun EventDto.toFormState(): EventFormState = EventFormState(
@@ -84,17 +86,19 @@ fun EventDto.toFormState(): EventFormState = EventFormState(
     lokasi = lokasi,
     alamat = alamat.orEmpty(),
     deskripsi = deskripsi.orEmpty(),
-    status = status
+    status = status,
+    originalTanggal = tanggal,
+    originalWaktu = waktu.take(5)
 )
 
 fun EventFormState.toCreateRequest(): CreateEventRequest = CreateEventRequest(
     kategoriId = requireNotNull(kategoriId),
     mempelaiId = requireNotNull(mempelaiId),
-    namaAcara = namaAcara.trim(),
-    namaMempelai = namaMempelai.trim(),
+    namaAcara = InputValidators.normalizeSpaces(namaAcara),
+    namaMempelai = InputValidators.normalizeSpaces(namaMempelai),
     tanggal = tanggal.trim(),
     waktu = waktu.trim(),
-    lokasi = lokasi.trim(),
+    lokasi = InputValidators.normalizeSpaces(lokasi),
     alamat = alamat.trim().ifBlank { null },
     deskripsi = deskripsi.trim().ifBlank { null }
 )
@@ -102,12 +106,27 @@ fun EventFormState.toCreateRequest(): CreateEventRequest = CreateEventRequest(
 fun EventFormState.toUpdateRequest(): UpdateEventRequest = UpdateEventRequest(
     kategoriId = kategoriId,
     mempelaiId = mempelaiId,
-    namaAcara = namaAcara.trim(),
-    namaMempelai = namaMempelai.trim(),
+    namaAcara = InputValidators.normalizeSpaces(namaAcara),
+    namaMempelai = InputValidators.normalizeSpaces(namaMempelai),
     tanggal = tanggal.trim(),
     waktu = waktu.trim(),
-    lokasi = lokasi.trim(),
+    lokasi = InputValidators.normalizeSpaces(lokasi),
     alamat = alamat.trim().ifBlank { null },
     deskripsi = deskripsi.trim().ifBlank { null },
     status = status
 )
+
+fun resolveTargetEvent(
+    events: List<EventDto>,
+    requestedId: Int?,
+    currentId: Int
+): EventDto? {
+    val preferredId = when {
+        requestedId != null && requestedId > 0 -> requestedId
+        currentId > 0 -> currentId
+        else -> null
+    }
+    return preferredId?.let { id -> events.firstOrNull { it.id == id } }
+        ?: events.firstOrNull { it.status == "AKTIF" }
+        ?: events.firstOrNull()
+}

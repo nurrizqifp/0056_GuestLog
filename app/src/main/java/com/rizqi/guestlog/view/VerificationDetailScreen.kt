@@ -21,20 +21,14 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -101,6 +95,12 @@ fun VerificationDetailScreen(
         }
     }
 
+    LaunchedEffect(state.actionCompletedTick) {
+        if (state.actionCompletedTick > 0) {
+            showRejectDialog = false
+        }
+    }
+
     Scaffold(
         containerColor = BgLavenderWhite,
         snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -143,7 +143,6 @@ fun VerificationDetailScreen(
                         .padding(horizontal = 20.dp)
                         .padding(top = 4.dp, bottom = 24.dp)
                 ) {
-                    // Guest summary card
                     PrototypeCard {
                         Column(
                             verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -197,7 +196,6 @@ fun VerificationDetailScreen(
                         }
                     }
 
-                    // Proof preview section
                     Text(
                         text = "Bukti undangan",
                         style = MaterialTheme.typography.titleLarge,
@@ -285,26 +283,29 @@ fun VerificationDetailScreen(
 
                     Spacer(modifier = Modifier.height(4.dp))
 
-                    // Action buttons
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        PrototypeDangerButton(
-                            text = "Tolak",
-                            trailingIconRes = R.drawable.ic_x_b92d4b,
-                            enabled = !state.isSubmittingAction,
-                            onClick = { showRejectDialog = true },
-                            modifier = Modifier.weight(1f)
-                        )
-                        PrototypePrimaryButton(
-                            text = "Verifikasi",
-                            trailingIconRes = R.drawable.ic_check_check_ffffff,
-                            isLoading = state.isSubmittingAction,
-                            enabled = !state.isSubmittingAction,
-                            onClick = { viewModel.verify(attendanceId, "TERVERIFIKASI", null) },
-                            modifier = Modifier.weight(1f)
-                        )
+                    if (item.statusVerifikasi == "MENUNGGU") {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            PrototypeDangerButton(
+                                text = "Tolak",
+                                trailingIconRes = R.drawable.ic_x_b92d4b,
+                                enabled = !state.isSubmittingAction,
+                                onClick = { showRejectDialog = true },
+                                modifier = Modifier.weight(1f)
+                            )
+                            PrototypePrimaryButton(
+                                text = "Verifikasi",
+                                trailingIconRes = R.drawable.ic_check_check_ffffff,
+                                isLoading = state.isSubmittingAction,
+                                enabled = !state.isSubmittingAction,
+                                onClick = { viewModel.verify(attendanceId, "TERVERIFIKASI", null) },
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    } else {
+                        PrototypeInfoBanner(text = "Status verifikasi sudah final.")
                     }
                 }
             }
@@ -337,10 +338,9 @@ fun VerificationDetailScreen(
     if (showRejectDialog) {
         RejectReasonDialog(
             errorText = state.rejectReasonError,
+            isSubmitting = state.isSubmittingAction,
+            onClearError = viewModel::clearRejectReasonError,
             onConfirm = { reason ->
-                if (reason.trim().isNotEmpty()) {
-                    showRejectDialog = false
-                }
                 viewModel.verify(attendanceId, "DITOLAK", reason)
             },
             onDismiss = {
@@ -361,51 +361,4 @@ fun VerificationDetailScreen(
             onDismiss = { showDeleteDialog = false }
         )
     }
-}
-
-@Composable
-private fun RejectReasonDialog(
-    errorText: String?,
-    onConfirm: (String) -> Unit,
-    onDismiss: () -> Unit
-) {
-    var reason by remember { mutableStateOf("") }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = SurfaceWhite,
-        shape = RoundedCornerShape(24.dp),
-        title = {
-            Text(text = "Alasan penolakan", fontWeight = FontWeight.Bold, color = InkPrimary)
-        },
-        text = {
-            OutlinedTextField(
-                value = reason,
-                onValueChange = { reason = it },
-                placeholder = { Text("Contoh: Foto undangan kurang jelas") },
-                maxLines = 3,
-                isError = !errorText.isNullOrBlank(),
-                supportingText = errorText?.let { { Text(it) } },
-                shape = RoundedCornerShape(18.dp),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedContainerColor = BgLavenderWhite,
-                    unfocusedContainerColor = BgLavenderWhite,
-                    focusedBorderColor = CrimsonError,
-                    unfocusedBorderColor = BorderSoft
-                ),
-                modifier = Modifier.fillMaxWidth()
-            )
-        },
-        confirmButton = {
-            Button(
-                onClick = { onConfirm(reason) },
-                shape = RoundedCornerShape(20.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = CrimsonError)
-            ) {
-                Text(text = "Tolak pengajuan", color = Color.White)
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(text = "Batal", color = InkMuted) }
-        }
-    )
 }

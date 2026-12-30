@@ -22,7 +22,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -47,13 +46,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.rizqi.guestlog.R
 import com.rizqi.guestlog.ui.theme.BgLavenderWhite
-import com.rizqi.guestlog.ui.theme.BorderSoft
 import com.rizqi.guestlog.ui.theme.CrimsonError
 import com.rizqi.guestlog.ui.theme.InkMuted
 import com.rizqi.guestlog.ui.theme.InkPrimary
 import com.rizqi.guestlog.ui.theme.PastelYellow
 import com.rizqi.guestlog.ui.theme.SoftRoseBg
-import com.rizqi.guestlog.ui.theme.SurfaceWhite
 import com.rizqi.guestlog.ui.theme.VioletPrimary
 import com.rizqi.guestlog.viewmodel.AuthViewModel
 import com.rizqi.guestlog.viewmodel.GuestLogViewModelProvider
@@ -176,12 +173,7 @@ fun RegisterScreen(
                     isError = state.namaError != null,
                     supportingText = state.namaError?.let { { Text(it) } },
                     shape = RoundedCornerShape(20.dp),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = SurfaceWhite,
-                        unfocusedContainerColor = SurfaceWhite,
-                        focusedBorderColor = VioletPrimary,
-                        unfocusedBorderColor = BorderSoft
-                    ),
+                    colors = prototypeTextFieldColors(),
                     modifier = Modifier.fillMaxWidth()
                 )
 
@@ -214,12 +206,7 @@ fun RegisterScreen(
                     isError = state.emailError != null,
                     supportingText = state.emailError?.let { { Text(it) } },
                     shape = RoundedCornerShape(20.dp),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = SurfaceWhite,
-                        unfocusedContainerColor = SurfaceWhite,
-                        focusedBorderColor = VioletPrimary,
-                        unfocusedBorderColor = BorderSoft
-                    ),
+                    colors = prototypeTextFieldColors(),
                     modifier = Modifier.fillMaxWidth()
                 )
 
@@ -264,12 +251,7 @@ fun RegisterScreen(
                         Text(state.passwordError ?: "Minimal 8 karakter")
                     },
                     shape = RoundedCornerShape(20.dp),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = SurfaceWhite,
-                        unfocusedContainerColor = SurfaceWhite,
-                        focusedBorderColor = VioletPrimary,
-                        unfocusedBorderColor = BorderSoft
-                    ),
+                    colors = prototypeTextFieldColors(),
                     modifier = Modifier.fillMaxWidth()
                 )
 
@@ -315,12 +297,7 @@ fun RegisterScreen(
                     isError = state.confirmPasswordError != null,
                     supportingText = state.confirmPasswordError?.let { { Text(it) } },
                     shape = RoundedCornerShape(20.dp),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = SurfaceWhite,
-                        unfocusedContainerColor = SurfaceWhite,
-                        focusedBorderColor = VioletPrimary,
-                        unfocusedBorderColor = BorderSoft
-                    ),
+                    colors = prototypeTextFieldColors(),
                     modifier = Modifier.fillMaxWidth()
                 )
 

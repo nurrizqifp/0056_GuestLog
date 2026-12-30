@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -26,7 +27,6 @@ import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -40,12 +40,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.rizqi.guestlog.R
 import com.rizqi.guestlog.ui.theme.BgLavenderWhite
-import com.rizqi.guestlog.ui.theme.BorderSoft
 import com.rizqi.guestlog.ui.theme.CrimsonError
 import com.rizqi.guestlog.ui.theme.InkPrimary
 import com.rizqi.guestlog.ui.theme.SoftRoseBg
@@ -82,15 +82,7 @@ fun EventFormScreen(
     var categoryExpanded by remember { mutableStateOf(false) }
     var mempelaiExpanded by remember { mutableStateOf(false) }
 
-    val fieldColors = OutlinedTextFieldDefaults.colors(
-        focusedContainerColor = SurfaceWhite,
-        unfocusedContainerColor = SurfaceWhite,
-        disabledContainerColor = SurfaceWhite,
-        focusedBorderColor = VioletPrimary,
-        unfocusedBorderColor = BorderSoft,
-        disabledBorderColor = BorderSoft,
-        disabledTextColor = InkPrimary
-    )
+    val fieldColors = prototypeTextFieldColors()
 
     Scaffold(
         containerColor = BgLavenderWhite,
@@ -130,6 +122,7 @@ fun EventFormScreen(
                 placeholder = { Text("Contoh: Akad & Resepsi") },
                 leadingIcon = { FieldIcon(R.drawable.ic_calendar_heart_5838eb) },
                 singleLine = true,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
                 isError = state.fieldErrors["namaAcara"] != null,
                 supportingText = state.fieldErrors["namaAcara"]?.let { { Text(it) } },
                 shape = RoundedCornerShape(20.dp),
@@ -144,6 +137,7 @@ fun EventFormScreen(
                 placeholder = { Text("Contoh: Nadya & Ilham") },
                 leadingIcon = { FieldIcon(R.drawable.ic_heart_5838eb) },
                 singleLine = true,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
                 isError = state.fieldErrors["namaMempelai"] != null,
                 supportingText = state.fieldErrors["namaMempelai"]?.let { { Text(it) } },
                 shape = RoundedCornerShape(20.dp),
@@ -238,6 +232,7 @@ fun EventFormScreen(
                             .clickable {
                                 val base = runCatching { LocalDate.parse(form.tanggal) }
                                     .getOrElse { LocalDate.now() }
+                                val safeBase = if (base.isBefore(LocalDate.now())) LocalDate.now() else base
                                 DatePickerDialog(
                                     context,
                                     { _, year, month, day ->
@@ -250,9 +245,9 @@ fun EventFormScreen(
                                         )
                                         viewModel.updateForm { it.copy(tanggal = iso) }
                                     },
-                                    base.year,
-                                    base.monthValue - 1,
-                                    base.dayOfMonth
+                                    safeBase.year,
+                                    safeBase.monthValue - 1,
+                                    safeBase.dayOfMonth
                                 ).apply {
                                     datePicker.minDate = System.currentTimeMillis() - 1000L
                                 }.show()
@@ -321,6 +316,7 @@ fun EventFormScreen(
                 placeholder = { Text("Contoh: Gedung Serbaguna Kartika") },
                 leadingIcon = { FieldIcon(R.drawable.ic_map_pin_5838eb) },
                 singleLine = true,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
                 isError = state.fieldErrors["lokasi"] != null,
                 supportingText = state.fieldErrors["lokasi"]?.let { { Text(it) } },
                 shape = RoundedCornerShape(20.dp),
@@ -335,6 +331,8 @@ fun EventFormScreen(
                 placeholder = { Text("Jl. Sudirman No. 12") },
                 leadingIcon = { FieldIcon(R.drawable.ic_map_pin_5838eb) },
                 maxLines = 2,
+                isError = state.fieldErrors["alamat"] != null,
+                supportingText = state.fieldErrors["alamat"]?.let { { Text(it) } },
                 shape = RoundedCornerShape(20.dp),
                 colors = fieldColors,
                 modifier = Modifier.fillMaxWidth()
@@ -346,6 +344,8 @@ fun EventFormScreen(
                 onValueChange = { v -> viewModel.updateForm { it.copy(deskripsi = v) } },
                 placeholder = { Text("Informasi tambahan untuk acara") },
                 maxLines = 3,
+                isError = state.fieldErrors["deskripsi"] != null,
+                supportingText = state.fieldErrors["deskripsi"]?.let { { Text(it) } },
                 shape = RoundedCornerShape(20.dp),
                 colors = fieldColors,
                 modifier = Modifier.fillMaxWidth()

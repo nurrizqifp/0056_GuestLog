@@ -21,32 +21,30 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.rizqi.guestlog.R
-import com.rizqi.guestlog.modeldata.ApiResult
-import com.rizqi.guestlog.modeldata.EventDto
-import com.rizqi.guestlog.repositori.GuestLogApplication
 import com.rizqi.guestlog.ui.theme.BgLavenderWhite
 import com.rizqi.guestlog.ui.theme.InkMuted
 import com.rizqi.guestlog.ui.theme.InkPrimary
-import com.rizqi.guestlog.ui.theme.LavenderSoft
 import com.rizqi.guestlog.ui.theme.PastelMint
 import com.rizqi.guestlog.ui.theme.PastelPink
 import com.rizqi.guestlog.ui.theme.VioletPrimary
-import kotlinx.coroutines.launch
+import com.rizqi.guestlog.viewmodel.EventDetailViewModel
+import com.rizqi.guestlog.viewmodel.GuestLogViewModelProvider
 
 @Composable
 fun EventDetailScreen(
@@ -54,45 +52,36 @@ fun EventDetailScreen(
     onNavigateBack: () -> Unit,
     onEditEvent: (eventId: Int) -> Unit,
     onOpenVerification: (eventId: Int) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    viewModel: EventDetailViewModel = viewModel(factory = GuestLogViewModelProvider.Factory)
 ) {
-    val context = LocalContext.current
-    val app = remember(context) { context.applicationContext as GuestLogApplication }
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
     val lifecycleOwner = LocalLifecycleOwner.current
-    val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
-
-    var event by remember { mutableStateOf<EventDto?>(null) }
-    var isLoading by remember { mutableStateOf(true) }
-    var errorMessage by remember { mutableStateOf<String?>(null) }
     var showDeleteDialog by remember { mutableStateOf(false) }
-    var isDeleting by remember { mutableStateOf(false) }
-
-    fun loadDetail() {
-        scope.launch {
-            isLoading = true
-            errorMessage = null
-            when (val res = app.container.eventRepository.getEventDetail(eventId)) {
-                is ApiResult.Success -> {
-                    event = res.data
-                    isLoading = false
-                }
-                is ApiResult.Error -> {
-                    errorMessage = res.message
-                    isLoading = false
-                }
-            }
-        }
-    }
 
     DisposableEffect(lifecycleOwner, eventId) {
         val observer = LifecycleEventObserver { _, lifecycleEvent ->
             if (lifecycleEvent == Lifecycle.Event.ON_RESUME) {
-                loadDetail()
+                viewModel.loadDetail(eventId)
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    LaunchedEffect(state.feedbackMessage) {
+        val msg = state.feedbackMessage
+        if (msg != null) {
+            snackbarHostState.showSnackbar(msg)
+            viewModel.clearFeedback()
+        }
+    }
+
+    LaunchedEffect(state.deletedSuccess) {
+        if (state.deletedSuccess) {
+            onNavigateBack()
+        }
     }
 
     Scaffold(
@@ -108,15 +97,15 @@ fun EventDetailScreen(
         modifier = modifier
     ) { innerPadding ->
         when {
-            isLoading && event == null -> LoadingView(modifier = Modifier.padding(innerPadding))
-            errorMessage != null && event == null -> ErrorRetryView(
-                message = errorMessage.orEmpty(),
-                onRetry = ::loadDetail,
+            state.isLoading && state.event == null -> LoadingView(modifier = Modifier.padding(innerPadding))
+            state.errorMessage != null && state.event == null -> ErrorRetryView(
+                message = state.errorMessage.orEmpty(),
+                onRetry = { viewModel.loadDetail(eventId) },
                 onSecondaryAction = onNavigateBack,
                 modifier = Modifier.padding(innerPadding)
             )
-            event != null -> {
-                val item = event!!
+            state.event != null -> {
+                val item = state.event!!
                 Column(
                     verticalArrangement = Arrangement.spacedBy(14.dp),
                     modifier = Modifier
@@ -284,14 +273,14 @@ fun EventDetailScreen(
                         PrototypeTonalButton(
                             text = "Arsipkan / Hapus",
                             trailingIconRes = R.drawable.ic_archive_5838eb,
-                            enabled = !isDeleting,
+                            enabled = !state.isDeleting,
                             onClick = { showDeleteDialog = true }
                         )
                     } else {
                         PrototypeDangerButton(
                             text = "Hapus acara",
                             trailingIconRes = R.drawable.ic_trash2_b92d4b,
-                            enabled = !isDeleting,
+                            enabled = !state.isDeleting,
                             onClick = { showDeleteDialog = true }
                         )
                     }
@@ -300,32 +289,15 @@ fun EventDetailScreen(
         }
     }
 
-    if (showDeleteDialog && event != null) {
-        val target = event!!
+    if (showDeleteDialog && state.event != null) {
+        val target = state.event!!
         ConfirmDeleteDialog(
             title = "Hapus atau arsipkan acara?",
             message = "Jika \"${target.namaAcara}\" sudah memiliki data kehadiran, acara akan diarsipkan secara otomatis.",
             confirmLabel = "Lanjutkan",
             onConfirm = {
                 showDeleteDialog = false
-                isDeleting = true
-                scope.launch {
-                    when (val res = app.container.eventRepository.deleteOrArchiveEvent(target.id)) {
-                        is ApiResult.Success -> {
-                            isDeleting = false
-                            if (res.data.action == "ARCHIVED") {
-                                snackbarHostState.showSnackbar("Acara memiliki data kehadiran sehingga diarsipkan.")
-                                loadDetail()
-                            } else {
-                                onNavigateBack()
-                            }
-                        }
-                        is ApiResult.Error -> {
-                            isDeleting = false
-                            snackbarHostState.showSnackbar(res.message)
-                        }
-                    }
-                }
+                viewModel.deleteOrArchive(target.id)
             },
             onDismiss = { showDeleteDialog = false }
         )

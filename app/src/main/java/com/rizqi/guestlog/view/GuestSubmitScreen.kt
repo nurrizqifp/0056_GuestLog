@@ -1,18 +1,13 @@
 package com.rizqi.guestlog.view
 
+import android.content.ClipData
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import android.net.Uri
-import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -26,11 +21,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -46,19 +41,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.ClipEntry
+import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.rizqi.guestlog.R
@@ -68,9 +59,7 @@ import com.rizqi.guestlog.ui.theme.CrimsonError
 import com.rizqi.guestlog.ui.theme.InkMuted
 import com.rizqi.guestlog.ui.theme.InkPrimary
 import com.rizqi.guestlog.ui.theme.LavenderSoft
-import com.rizqi.guestlog.ui.theme.PastelYellow
 import com.rizqi.guestlog.ui.theme.SoftRoseBg
-import com.rizqi.guestlog.ui.theme.SurfaceWhite
 import com.rizqi.guestlog.ui.theme.VioletPrimary
 import com.rizqi.guestlog.viewmodel.GuestLogViewModelProvider
 import com.rizqi.guestlog.viewmodel.GuestSubmitViewModel
@@ -89,7 +78,7 @@ fun GuestSubmitScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    val clipboard = LocalClipboardManager.current
+    val clipboard = LocalClipboard.current
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 
@@ -118,147 +107,30 @@ fun GuestSubmitScreen(
         }
     }
 
-    fun getFileName(uri: Uri): String {
-        return runCatching {
-            context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
-                ?.use { cursor ->
-                    if (cursor.moveToFirst()) {
-                        val idx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-                        if (idx >= 0) cursor.getString(idx) else null
-                    } else null
-                }
-        }.getOrNull() ?: uri.lastPathSegment.orEmpty().ifBlank { "Berkas terpilih" }
-    }
-
     val photoPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia()
-    ) { uri -> if (uri != null) viewModel.onProofSelected(uri, getFileName(uri)) }
+    ) { uri -> if (uri != null) viewModel.onProofSelected(uri, resolveUriFileName(context, uri)) }
 
     val pdfPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
-    ) { uri -> if (uri != null) viewModel.onProofSelected(uri, getFileName(uri)) }
+    ) { uri -> if (uri != null) viewModel.onProofSelected(uri, resolveUriFileName(context, uri)) }
 
     val submitted = state.submittedResult
     if (submitted != null) {
-        Scaffold(
-            containerColor = BgLavenderWhite,
-            snackbarHost = { SnackbarHost(snackbarHostState) },
-            modifier = modifier
-        ) { innerPadding ->
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding)
-                    .navigationBarsPadding()
-                    .padding(horizontal = 24.dp)
-            ) {
-                Spacer(modifier = Modifier.weight(0.6f))
-                Image(
-                    painter = painterResource(R.drawable.ill_wedding_invitation),
-                    contentDescription = null,
-                    modifier = Modifier.width(190.dp)
-                )
-                Spacer(modifier = Modifier.height(16.dp))
-                Text(
-                    text = "Kehadiran terkirim!",
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = InkPrimary,
-                    textAlign = TextAlign.Center
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = "Menunggu verifikasi panitia",
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = InkMuted,
-                    textAlign = TextAlign.Center
-                )
-                Spacer(modifier = Modifier.height(24.dp))
-
-                // Purple ticket card with dashed line & yellow code
-                Surface(
-                    color = VioletPrimary,
-                    shape = RoundedCornerShape(28.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable {
-                            clipboard.setText(AnnotatedString(submitted.kodeKonfirmasi))
-                            scope.launch {
-                                snackbarHostState.showSnackbar("Kode konfirmasi disalin.")
-                            }
-                        }
-                ) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 24.dp)
-                    ) {
-                        Text(
-                            text = "KODE KONFIRMASI",
-                            style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 1.sp),
-                            color = Color.White.copy(alpha = 0.85f)
-                        )
-                        Spacer(modifier = Modifier.height(10.dp))
-                        Text(
-                            text = submitted.kodeKonfirmasi,
-                            style = MaterialTheme.typography.displaySmall.copy(
-                                fontSize = 36.sp,
-                                letterSpacing = 4.sp,
-                                fontWeight = FontWeight.ExtraBold
-                            ),
-                            color = PastelYellow
-                        )
-                        Spacer(modifier = Modifier.height(18.dp))
-                        Canvas(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(20.dp)
-                        ) {
-                            drawCircle(
-                                color = BgLavenderWhite,
-                                radius = 10.dp.toPx(),
-                                center = Offset(0f, size.height / 2f)
-                            )
-                            drawCircle(
-                                color = BgLavenderWhite,
-                                radius = 10.dp.toPx(),
-                                center = Offset(size.width, size.height / 2f)
-                            )
-                            drawLine(
-                                color = Color.White.copy(alpha = 0.55f),
-                                start = Offset(18.dp.toPx(), size.height / 2f),
-                                end = Offset(size.width - 18.dp.toPx(), size.height / 2f),
-                                strokeWidth = 2.dp.toPx(),
-                                pathEffect = PathEffect.dashPathEffect(floatArrayOf(12f, 10f))
-                            )
-                        }
-                        Spacer(modifier = Modifier.height(10.dp))
-                        Text(
-                            text = "Ketuk kode untuk menyalin · Simpan sekarang",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = Color.White
-                        )
-                    }
+        GuestCodeTicketContent(
+            confirmationCode = submitted.kodeKonfirmasi,
+            snackbarHostState = snackbarHostState,
+            onCopyCode = {
+                scope.launch {
+                    clipboard.setClipEntry(
+                        ClipEntry(ClipData.newPlainText("Kode Konfirmasi", submitted.kodeKonfirmasi))
+                    )
+                    snackbarHostState.showSnackbar("Kode konfirmasi disalin.")
                 }
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                PrototypeInfoBanner(
-                    text = "Kode hanya muncul sekali. Ambil tangkapan layar untuk menyimpannya.",
-                    iconRes = R.drawable.ic_smartphone_5838eb
-                )
-
-                Spacer(modifier = Modifier.weight(1f))
-
-                PrototypePrimaryButton(
-                    text = "Sudah disimpan",
-                    trailingIconRes = R.drawable.ic_check_ffffff,
-                    onClick = { onGoToCheckCode(submitted.kodeKonfirmasi) }
-                )
-                Spacer(modifier = Modifier.height(20.dp))
-            }
-        }
+            },
+            onDone = { onGoToCheckCode(submitted.kodeKonfirmasi) },
+            modifier = modifier
+        )
         return
     }
 
@@ -288,7 +160,6 @@ fun GuestSubmitScreen(
                     .weight(1f)
                     .verticalScroll(rememberScrollState())
             ) {
-                // Lavender selected event header card
                 Surface(
                     color = LavenderSoft,
                     shape = RoundedCornerShape(24.dp),
@@ -339,15 +210,11 @@ fun GuestSubmitScreen(
                             )
                         },
                         singleLine = true,
+                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
                         isError = state.fieldErrors["namaTamu"] != null,
                         supportingText = state.fieldErrors["namaTamu"]?.let { { Text(it) } },
                         shape = RoundedCornerShape(20.dp),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedContainerColor = SurfaceWhite,
-                            unfocusedContainerColor = SurfaceWhite,
-                            focusedBorderColor = VioletPrimary,
-                            unfocusedBorderColor = BorderSoft
-                        ),
+                        colors = prototypeTextFieldColors(),
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
@@ -380,11 +247,18 @@ fun GuestSubmitScreen(
                     }
                 }
 
-                GuestCountStepper(
-                    count = state.jumlahOrang.toIntOrNull() ?: 1,
-                    onCountChange = { viewModel.onJumlahOrangChange(it.toString()) },
-                    errorText = state.fieldErrors["jumlahOrang"]
-                )
+                if (state.statusHadir == "TIDAK_HADIR") {
+                    PrototypeInfoBanner(
+                        text = "Jumlah orang otomatis 1 untuk status Tidak hadir.",
+                        iconRes = R.drawable.ic_info_5838eb
+                    )
+                } else {
+                    GuestCountStepper(
+                        count = state.jumlahOrang.toIntOrNull() ?: 1,
+                        onCountChange = { viewModel.onJumlahOrangChange(it.toString()) },
+                        errorText = state.fieldErrors["jumlahOrang"]
+                    )
+                }
 
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
@@ -530,41 +404,6 @@ fun GuestSubmitScreen(
                 onClick = viewModel::submit
             )
             Spacer(modifier = Modifier.height(20.dp))
-        }
-    }
-}
-
-@Composable
-private fun AttendanceChoiceChip(
-    label: String,
-    selected: Boolean,
-    iconRes: Int,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(20.dp),
-        color = if (selected) LavenderSoft else SurfaceWhite,
-        border = BorderStroke(if (selected) 1.5.dp else 1.dp, if (selected) VioletPrimary else BorderSoft),
-        modifier = modifier.height(52.dp)
-    ) {
-        Row(
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(
-                painter = painterResource(iconRes),
-                contentDescription = null,
-                tint = if (selected) VioletPrimary else InkMuted,
-                modifier = Modifier.size(18.dp)
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(
-                text = label,
-                style = MaterialTheme.typography.titleSmall,
-                color = if (selected) VioletPrimary else InkMuted
-            )
         }
     }
 }

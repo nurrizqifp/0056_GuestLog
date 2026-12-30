@@ -23,7 +23,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -49,13 +48,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.rizqi.guestlog.R
 import com.rizqi.guestlog.ui.theme.BgLavenderWhite
-import com.rizqi.guestlog.ui.theme.BorderSoft
 import com.rizqi.guestlog.ui.theme.CrimsonError
 import com.rizqi.guestlog.ui.theme.InkMuted
 import com.rizqi.guestlog.ui.theme.InkPrimary
 import com.rizqi.guestlog.ui.theme.PastelMint
 import com.rizqi.guestlog.ui.theme.SoftRoseBg
-import com.rizqi.guestlog.ui.theme.SurfaceWhite
 import com.rizqi.guestlog.ui.theme.VioletPrimary
 import com.rizqi.guestlog.viewmodel.AuthViewModel
 import com.rizqi.guestlog.viewmodel.GuestLogViewModelProvider
@@ -74,6 +71,10 @@ fun LoginScreen(
     var showPassword by rememberSaveable { mutableStateOf(false) }
 
     val isPanitia = roleHint.equals("PANITIA", ignoreCase = true)
+
+    LaunchedEffect(roleHint) {
+        viewModel.clearLoginErrors()
+    }
 
     LaunchedEffect(state.loggedInRole) {
         val role = state.loggedInRole
@@ -165,12 +166,7 @@ fun LoginScreen(
                     isError = state.emailError != null,
                     supportingText = state.emailError?.let { { Text(it) } },
                     shape = RoundedCornerShape(20.dp),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = SurfaceWhite,
-                        unfocusedContainerColor = SurfaceWhite,
-                        focusedBorderColor = VioletPrimary,
-                        unfocusedBorderColor = BorderSoft
-                    ),
+                    colors = prototypeTextFieldColors(),
                     modifier = Modifier.fillMaxWidth()
                 )
 
@@ -212,18 +208,13 @@ fun LoginScreen(
                     keyboardActions = KeyboardActions(
                         onDone = {
                             focusManager.clearFocus()
-                            viewModel.submitLogin()
+                            viewModel.submitLogin(expectedRole = roleHint)
                         }
                     ),
                     isError = state.passwordError != null,
                     supportingText = state.passwordError?.let { { Text(it) } },
                     shape = RoundedCornerShape(20.dp),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = SurfaceWhite,
-                        unfocusedContainerColor = SurfaceWhite,
-                        focusedBorderColor = VioletPrimary,
-                        unfocusedBorderColor = BorderSoft
-                    ),
+                    colors = prototypeTextFieldColors(),
                     modifier = Modifier.fillMaxWidth()
                 )
             }
@@ -252,7 +243,7 @@ fun LoginScreen(
                 isLoading = state.isLoading,
                 onClick = {
                     focusManager.clearFocus()
-                    viewModel.submitLogin()
+                    viewModel.submitLogin(expectedRole = roleHint)
                 }
             )
 

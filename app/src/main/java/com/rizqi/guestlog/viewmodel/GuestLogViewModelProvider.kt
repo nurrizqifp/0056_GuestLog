@@ -35,9 +35,6 @@ object GuestLogViewModelProvider {
             EventDetailViewModel(guestLogApplication().container.eventRepository)
         }
         initializer {
-            CategoryViewModel(guestLogApplication().container.categoryRepository)
-        }
-        initializer {
             UserViewModel(guestLogApplication().container.userRepository)
         }
         initializer {

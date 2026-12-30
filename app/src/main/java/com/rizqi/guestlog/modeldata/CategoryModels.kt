@@ -11,9 +11,3 @@ data class CategoryDto(
     val createdAt: String? = null,
     val updatedAt: String? = null
 )
-
-@Serializable
-data class CategoryUpsertRequest(
-    val namaKategori: String,
-    val deskripsi: String? = null
-)

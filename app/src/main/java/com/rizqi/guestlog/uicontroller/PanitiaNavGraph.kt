@@ -5,7 +5,6 @@ import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
-import com.rizqi.guestlog.uicontroller.route.CategoryListDestination
 import com.rizqi.guestlog.uicontroller.route.EventDetailDestination
 import com.rizqi.guestlog.uicontroller.route.EventFormDestination
 import com.rizqi.guestlog.uicontroller.route.EventListDestination
@@ -14,7 +13,6 @@ import com.rizqi.guestlog.uicontroller.route.PanitiaHomeDestination
 import com.rizqi.guestlog.uicontroller.route.UserListDestination
 import com.rizqi.guestlog.uicontroller.route.VerificationDetailDestination
 import com.rizqi.guestlog.uicontroller.route.VerificationListDestination
-import com.rizqi.guestlog.view.CategoryScreen
 import com.rizqi.guestlog.view.EventDetailScreen
 import com.rizqi.guestlog.view.EventFormScreen
 import com.rizqi.guestlog.view.EventListScreen
@@ -33,7 +31,6 @@ internal fun NavGraphBuilder.panitiaNavGraph(
                 navController.navigate(VerificationListDestination.createRoute(eventId))
             },
             onOpenEvents = { navController.navigate(EventListDestination.route) },
-            onOpenCategories = { navController.navigate(CategoryListDestination.route) },
             onOpenUsers = { navController.navigate(UserListDestination.route) },
             onOpenEventDetail = { eventId ->
                 navController.navigate("${EventDetailDestination.route}/$eventId")
@@ -77,13 +74,6 @@ internal fun NavGraphBuilder.panitiaNavGraph(
         EventFormScreen(
             eventId = if (rawId > 0) rawId else null,
             onNavigateBack = { navController.popBackStack() }
-        )
-    }
-
-    composable(CategoryListDestination.route) {
-        CategoryScreen(
-            onHelpClick = { navController.navigate(GuideDestination.createRoute("PANITIA")) },
-            onLogoutClick = onLogoutClick
         )
     }
 

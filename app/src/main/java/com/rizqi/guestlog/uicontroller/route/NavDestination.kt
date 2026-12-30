@@ -68,11 +68,6 @@ object EventFormDestination : NavDestination {
     val routeWithArg = "$route/{$eventIdArg}"
 }
 
-object CategoryListDestination : NavDestination {
-    override val route = "panitia_categories"
-    override val titleRes = R.string.title_categories
-}
-
 object UserListDestination : NavDestination {
     override val route = "panitia_users"
     override val titleRes = R.string.title_users

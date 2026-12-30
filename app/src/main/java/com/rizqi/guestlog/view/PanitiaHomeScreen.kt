@@ -45,7 +45,6 @@ import com.rizqi.guestlog.ui.theme.InkPrimary
 import com.rizqi.guestlog.ui.theme.LavenderMuted
 import com.rizqi.guestlog.ui.theme.LavenderSoft
 import com.rizqi.guestlog.ui.theme.PastelMint
-import com.rizqi.guestlog.ui.theme.PastelPink
 import com.rizqi.guestlog.ui.theme.PastelYellow
 import com.rizqi.guestlog.ui.theme.VioletPrimary
 import com.rizqi.guestlog.viewmodel.GuestLogViewModelProvider
@@ -55,7 +54,6 @@ import com.rizqi.guestlog.viewmodel.PanitiaHomeViewModel
 fun PanitiaHomeScreen(
     onOpenVerification: (eventId: Int) -> Unit,
     onOpenEvents: () -> Unit,
-    onOpenCategories: () -> Unit,
     onOpenUsers: () -> Unit,
     onOpenEventDetail: (eventId: Int) -> Unit,
     onHelpClick: () -> Unit,
@@ -227,13 +225,6 @@ fun PanitiaHomeScreen(
                                 modifier = Modifier.weight(1f)
                             )
                             PanitiaQuickTile(
-                                label = "Kategori",
-                                iconRes = R.drawable.ic_tags,
-                                tileColor = PastelPink,
-                                onClick = onOpenCategories,
-                                modifier = Modifier.weight(1f)
-                            )
-                            PanitiaQuickTile(
                                 label = "Akun",
                                 iconRes = R.drawable.ic_user_round_plus,
                                 tileColor = PastelMint,
@@ -357,7 +348,7 @@ private fun PanitiaQuickTile(
     PrototypeCard(
         onClick = onClick,
         cornerRadius = 24.dp,
-        modifier = modifier.aspectRatio(0.95f)
+        modifier = modifier.aspectRatio(1.35f)
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,

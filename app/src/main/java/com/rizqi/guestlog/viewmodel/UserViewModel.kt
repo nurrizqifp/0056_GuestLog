@@ -15,7 +15,7 @@ import kotlinx.coroutines.launch
 data class UserUiState(
     val users: List<UserDto> = emptyList(),
     val searchQuery: String = "",
-    val selectedStatus: String? = "MENUNGGU_AKTIVASI",
+    val selectedStatus: String? = null,
     val isLoading: Boolean = true,
     val isSubmitting: Boolean = false,
     val errorMessage: String? = null,

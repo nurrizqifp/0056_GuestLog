@@ -22,7 +22,6 @@ import androidx.navigation.compose.rememberNavController
 import com.rizqi.guestlog.R
 import com.rizqi.guestlog.repositori.GuestLogApplication
 import com.rizqi.guestlog.ui.theme.BgLavenderWhite
-import com.rizqi.guestlog.uicontroller.route.CategoryListDestination
 import com.rizqi.guestlog.uicontroller.route.EventListDestination
 import com.rizqi.guestlog.uicontroller.route.LocalFilesDestination
 import com.rizqi.guestlog.uicontroller.route.LoginDestination
@@ -65,7 +64,6 @@ fun GuestLogApp(
         BottomNavTab(PanitiaHomeDestination.route, PanitiaHomeDestination.route, "Beranda", R.drawable.ic_house),
         BottomNavTab(EventListDestination.route, EventListDestination.route, "Acara", R.drawable.ic_calendar_days),
         BottomNavTab(VerificationListDestination.routePattern, VerificationListDestination.createRoute(0), "Verifikasi", R.drawable.ic_clipboard_check),
-        BottomNavTab(CategoryListDestination.route, CategoryListDestination.route, "Kategori", R.drawable.ic_tags),
         BottomNavTab(UserListDestination.route, UserListDestination.route, "Akun", R.drawable.ic_users_round)
     )
 

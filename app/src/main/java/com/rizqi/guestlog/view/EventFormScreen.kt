@@ -79,7 +79,6 @@ fun EventFormScreen(
         }
     }
 
-    var categoryExpanded by remember { mutableStateOf(false) }
     var mempelaiExpanded by remember { mutableStateOf(false) }
 
     val fieldColors = prototypeTextFieldColors()
@@ -101,7 +100,6 @@ fun EventFormScreen(
         }
 
         val form = state.form
-        val selectedCategory = state.categories.firstOrNull { it.id == form.kategoriId }
         val selectedMempelai = state.mempelaiUsers.firstOrNull { it.id == form.mempelaiId }
 
         Column(
@@ -183,40 +181,21 @@ fun EventFormScreen(
             }
 
             FormFieldLabel("Kategori")
-            ExposedDropdownMenuBox(
-                expanded = categoryExpanded,
-                onExpandedChange = { categoryExpanded = it }
-            ) {
-                OutlinedTextField(
-                    value = selectedCategory?.namaKategori ?: "",
-                    onValueChange = {},
-                    readOnly = true,
-                    placeholder = { Text("Pilih kategori acara") },
-                    leadingIcon = { FieldIcon(R.drawable.ic_tags_5838eb) },
-                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = categoryExpanded) },
-                    isError = state.fieldErrors["kategoriId"] != null,
-                    supportingText = state.fieldErrors["kategoriId"]?.let { { Text(it) } },
-                    shape = RoundedCornerShape(20.dp),
-                    colors = fieldColors,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
-                )
-                ExposedDropdownMenu(
-                    expanded = categoryExpanded,
-                    onDismissRequest = { categoryExpanded = false },
-                    containerColor = SurfaceWhite
-                ) {
-                    state.categories.forEach { cat ->
-                        DropdownMenuItem(
-                            text = { Text(cat.namaKategori) },
-                            onClick = {
-                                viewModel.updateForm { it.copy(kategoriId = cat.id) }
-                                categoryExpanded = false
-                            }
-                        )
+            PrototypeSegmentedTab(
+                options = state.categories.map { it.id.toString() to it.namaKategori },
+                selected = form.kategoriId?.toString(),
+                onSelect = { selectedId ->
+                    selectedId?.toIntOrNull()?.let { id ->
+                        viewModel.updateForm { it.copy(kategoriId = id) }
                     }
                 }
+            )
+            state.fieldErrors["kategoriId"]?.let { err ->
+                Text(
+                    text = err,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = CrimsonError
+                )
             }
 
             Row(

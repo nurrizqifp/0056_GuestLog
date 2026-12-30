@@ -137,11 +137,12 @@ fun UserScreen(
 
             PrototypeSegmentedTab(
                 options = listOf(
+                    null to "Semua",
                     "MENUNGGU_AKTIVASI" to "Menunggu",
                     "AKTIF" to "Aktif",
                     "NONAKTIF" to "Nonaktif"
                 ),
-                selected = state.selectedStatus ?: "MENUNGGU_AKTIVASI",
+                selected = state.selectedStatus,
                 onSelect = viewModel::onStatusFilterChange
             )
 
@@ -154,7 +155,11 @@ fun UserScreen(
                 )
                 state.users.isEmpty() -> EmptyStateView(
                     title = "Tidak ada akun",
-                    message = "Belum ada akun mempelai pada status ini.",
+                    message = if (state.selectedStatus == null) {
+                        "Belum ada akun mempelai terdaftar."
+                    } else {
+                        "Belum ada akun mempelai pada status ini."
+                    },
                     iconRes = R.drawable.ic_users_round_5838eb,
                     modifier = Modifier.weight(1f)
                 )

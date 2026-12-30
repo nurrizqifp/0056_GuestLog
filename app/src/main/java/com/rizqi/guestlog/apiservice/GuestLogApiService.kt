@@ -3,7 +3,6 @@ package com.rizqi.guestlog.apiservice
 import com.rizqi.guestlog.modeldata.ApiResponse
 import com.rizqi.guestlog.modeldata.AuthUserDto
 import com.rizqi.guestlog.modeldata.CategoryDto
-import com.rizqi.guestlog.modeldata.CategoryUpsertRequest
 import com.rizqi.guestlog.modeldata.CreateEventRequest
 import com.rizqi.guestlog.modeldata.CreateUserRequest
 import com.rizqi.guestlog.modeldata.DeleteActionResponse
@@ -119,24 +118,9 @@ interface GuestLogApiService {
     @DELETE("api/panitia/acara/{id}")
     suspend fun deleteOrArchiveEvent(@Path("id") id: Int): ApiResponse<DeleteActionResponse>
 
-    // F3 Kategori (Panitia)
+    // F3 Kategori Tetap: Akad & Resepsi (Panitia, read-only)
     @GET("api/panitia/kategori")
-    suspend fun getCategories(@Query("q") query: String? = null): ApiResponse<List<CategoryDto>>
-
-    @POST("api/panitia/kategori")
-    suspend fun createCategory(@Body request: CategoryUpsertRequest): ApiResponse<CategoryDto>
-
-    @GET("api/panitia/kategori/{id}")
-    suspend fun getCategoryDetail(@Path("id") id: Int): ApiResponse<CategoryDto>
-
-    @PUT("api/panitia/kategori/{id}")
-    suspend fun updateCategory(
-        @Path("id") id: Int,
-        @Body request: CategoryUpsertRequest
-    ): ApiResponse<CategoryDto>
-
-    @DELETE("api/panitia/kategori/{id}")
-    suspend fun deleteCategory(@Path("id") id: Int): ApiResponse<DeletedResponse>
+    suspend fun getCategories(): ApiResponse<List<CategoryDto>>
 
     // F4 Pengguna (Panitia)
     @GET("api/panitia/pengguna")

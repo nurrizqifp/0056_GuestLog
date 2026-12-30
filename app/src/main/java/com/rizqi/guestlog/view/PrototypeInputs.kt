@@ -118,8 +118,9 @@ fun PrototypeSegmentedTab(
     onSelect: (String?) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val isCompact = options.size >= 4
     Row(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(if (isCompact) 6.dp else 8.dp),
         modifier = modifier.fillMaxWidth()
     ) {
         options.forEach { (value, label) ->
@@ -136,10 +137,15 @@ fun PrototypeSegmentedTab(
                 Box(contentAlignment = Alignment.Center) {
                     Text(
                         text = label,
-                        style = MaterialTheme.typography.labelLarge,
+                        style = if (isCompact) {
+                            MaterialTheme.typography.labelMedium
+                        } else {
+                            MaterialTheme.typography.labelLarge
+                        },
                         color = if (isSelected) Color.White else InkPrimary,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = if (isCompact) Modifier.padding(horizontal = 4.dp) else Modifier
                     )
                 }
             }

@@ -19,7 +19,6 @@
     <!-- Bottom Nav -->
     <string name="nav_panitia_home">Beranda</string>
     <string name="nav_panitia_events">Acara</string>
-    <string name="nav_panitia_categories">Kategori</string>
     <string name="nav_panitia_users">Pengguna</string>
     <string name="nav_mempelai_events">Acara Saya</string>
     <string name="nav_mempelai_files">Berkas</string>
@@ -50,7 +49,6 @@
     <string name="title_events">Manajemen Acara</string>
     <string name="title_event_form_create">Tambah Acara</string>
     <string name="title_event_form_edit">Ubah Acara</string>
-    <string name="title_categories">Kategori Acara</string>
     <string name="title_users">Pengguna Mempelai</string>
     <string name="title_verification_list">Antrian Verifikasi</string>
     <string name="title_verification_detail">Detail Verifikasi</string>

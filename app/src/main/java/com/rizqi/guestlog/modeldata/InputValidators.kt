@@ -11,8 +11,6 @@ object InputValidators {
     private val asciiLetterRegex = Regex("""[a-zA-Z]""")
     private val personNameAllowedRegex = Regex("""^[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ '.,&-]*[A-Za-zÀ-ÿ.]$""")
     private val personRepeatedPunctRegex = Regex("""([.,'&-])\1|(?!\.,)[.,'&-]{2}""")
-    private val categoryNameAllowedRegex = Regex("""^[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ '&/()-]*[A-Za-zÀ-ÿ)]$""")
-    private val categoryRepeatedPunctRegex = Regex("""(['&/()-])\1""")
     private val structuredTitleAllowedRegex = Regex("""^[A-Za-zÀ-ÿ0-9][A-Za-zÀ-ÿ0-9 .,'&/():#-]*$""")
     private val addressAllowedRegex = Regex("""^[A-Za-zÀ-ÿ0-9][A-Za-zÀ-ÿ0-9 .,'&/():#\r\n-]*$""")
     private val whitespaceRegex = Regex("""\s""")
@@ -53,23 +51,6 @@ object InputValidators {
                 personRepeatedPunctRegex.containsMatchIn(trimmed) ||
                 controlTabNewlineRegex.containsMatchIn(trimmed) -> {
                 "$label hanya boleh berisi huruf dan tanda baca nama yang wajar"
-            }
-            else -> null
-        }
-    }
-
-    fun validateCategoryName(value: String): String? {
-        val trimmed = normalizeSpaces(value)
-        return when {
-            trimmed.isEmpty() -> "Nama kategori wajib diisi"
-            containsDigitRegex.containsMatchIn(trimmed) -> "Nama kategori tidak boleh mengandung angka"
-            trimmed.length < 2 -> "Nama kategori minimal 2 karakter"
-            trimmed.length > 30 -> "Nama kategori maksimal 30 karakter"
-            !hasMinLetters(trimmed, 2) -> "Nama kategori harus mengandung minimal 2 huruf"
-            !categoryNameAllowedRegex.matches(trimmed) ||
-                categoryRepeatedPunctRegex.containsMatchIn(trimmed) ||
-                controlTabNewlineRegex.containsMatchIn(trimmed) -> {
-                "Nama kategori hanya boleh berisi huruf dan tanda baca wajar"
             }
             else -> null
         }

@@ -7,11 +7,11 @@ Aplikasi Android (Kotlin + Jetpack Compose + Material 3 + Navigation Compose + M
 Menggunakan pendekatan *layer-based* (Single Activity + Navigation Compose + MVVM + Repository Pattern + Manual DI):
 
 - `apiservice/` — Definisi endpoint Retrofit (`GuestLogApiService`, `AuthApiService`), interceptor auth, retry `GET` (maks 2x), `TokenRefreshAuthenticator`, dan parser error JSON (`ApiErrorParser`).
-- `modeldata/` — DTO `@Serializable`, `ApiResult`, `UserSession`, form state, dan mapper.
+- `modeldata/` — DTO `@Serializable`, `ApiResult`, `UserSession`, `InputValidators`, form state, dan mapper.
 - `repositori/` — `ContainerApp` & `GuestLogApplication`, `TokenCrypto` (Android Keystore AES-GCM), `TokenDataStore` (Preferences DataStore terenkripsi), repository per domain, serta `AndroidLocalFileRepository` (MediaStore + FileProvider).
-- `uicontroller/` & `uicontroller/route/` — Kontrak `NavDestination` dan `GuestLogNavGraph` (role-based bottom navigation untuk `PANITIA` dan `MEMPELAI`).
-- `view/` — Layar Jetpack Compose untuk Tamu, Panitia, dan Mempelai.
-- `viewmodel/` — `StateFlow`-based ViewModels dan `GuestLogViewModelProvider.Factory`.
+- `uicontroller/` & `uicontroller/route/` — Kontrak `NavDestination`, `GuestLogNavGraph` yang dipecah per peran (`Auth`, `Panitia`, `Mempelai`, `Guest`), dan `PrototypeBottomBar`.
+- `view/` — Layar Jetpack Compose untuk Tamu, Panitia, dan Mempelai, komponen UI modular (`Prototype*`, dialog/bagian fitur), serta `Formatters`.
+- `viewmodel/` — `StateFlow`-based ViewModels (termasuk `EventDetailViewModel`) dan `GuestLogViewModelProvider.Factory`.
 - `ui/theme/` — Tema Material 3 (*Warm Ivory, Sage & Gold Accent*).
 
 ## Konfigurasi Base URL
@@ -66,10 +66,13 @@ Linimasa pengembangan GuestLog ini direkonstruksi dari perubahan proyek yang sud
 - **Kategori dan Akun Mempelai** (`3619e94`, `7ccdb66`). Penambahan layar dan ViewModel untuk pengelolaan kategori dan akun mempelai.
 - **Akses Awal Tamu** (`7ccdb66`). Penambahan daftar acara aktif dan pencarian kode konfirmasi.
 
-### 📅 Minggu 6 (28–29 Desember 2026)
+### 📅 Minggu 6 (28–30 Desember 2026)
 
 - **Kehadiran Tamu dan Verifikasi Panitia** (`4954f11`, `6fc0cdf`). Penambahan formulir kehadiran dan ucapan serta antrean dan detail verifikasi.
 - **Pengelolaan oleh Mempelai** (`db8a9fd`). Penambahan layar kehadiran dan ucapan, ekspor CSV, serta pengelolaan berkas lokal.
 - **Integrasi Navigasi** (`8edd6ea`). Penyambungan alur tamu, panitia, dan mempelai ke navigasi utama.
+- **Validasi Input dan Koneksi Lokal** (`6c70110`, `e61c776`). Penyesuaian `targetSdk` 36 untuk koneksi API lokal emulator, penambahan `InputValidators`, normalisasi spasi, serta pemeriksaan ukuran dan magic bytes unggahan.
+- **Modularisasi Komponen dan Layar** (`8b6d35b`, `312194f`). Pemecahan `CommonComponents` ke modul `Prototype*`, penambahan helper DRY, pemisahan dialog dan bagian formulir, serta pembaruan salin kode ke `LocalClipboard`.
+- **Penyempurnaan MVVM dan Navigasi** (`03ab2d6`, `b4dc560`). Ekstraksi `EventDetailViewModel`, penghapusan muat awal ganda, pemecahan `GuestLogNavGraph` per peran, serta sentralisasi dialog logout melalui `AuthViewModel`.
 
-**Total 30 commit lokal**, dengan 4 commit pengembangan dan 1 commit dokumentasi per minggu.
+**Total 37 commit lokal** di atas 3 commit awal proyek (total 40 commit di repositori).

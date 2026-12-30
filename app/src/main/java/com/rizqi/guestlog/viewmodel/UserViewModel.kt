@@ -1,9 +1,9 @@
 package com.rizqi.guestlog.viewmodel
 
-import android.util.Patterns
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.rizqi.guestlog.modeldata.ApiResult
+import com.rizqi.guestlog.modeldata.InputValidators
 import com.rizqi.guestlog.modeldata.UserDto
 import com.rizqi.guestlog.repositori.UserRepository
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -15,7 +15,7 @@ import kotlinx.coroutines.launch
 data class UserUiState(
     val users: List<UserDto> = emptyList(),
     val searchQuery: String = "",
-    val selectedStatus: String? = null,
+    val selectedStatus: String? = "MENUNGGU_AKTIVASI",
     val isLoading: Boolean = true,
     val isSubmitting: Boolean = false,
     val errorMessage: String? = null,
@@ -31,10 +31,6 @@ class UserViewModel(
 
     private val _uiState = MutableStateFlow(UserUiState())
     val uiState: StateFlow<UserUiState> = _uiState.asStateFlow()
-
-    init {
-        loadUsers()
-    }
 
     fun onSearchChange(query: String) {
         _uiState.update { it.copy(searchQuery = query) }
@@ -52,7 +48,12 @@ class UserViewModel(
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
             when (val res = userRepository.getUsers(status = cur.selectedStatus, query = cur.searchQuery)) {
                 is ApiResult.Success -> {
-                    _uiState.update { it.copy(users = res.data, isLoading = false) }
+                    _uiState.update {
+                        it.copy(
+                            users = res.data.filter { user -> user.role == "MEMPELAI" },
+                            isLoading = false
+                        )
+                    }
                 }
                 is ApiResult.Error -> {
                     _uiState.update { it.copy(isLoading = false, errorMessage = res.message) }
@@ -63,11 +64,9 @@ class UserViewModel(
 
     fun createMempelaiUser(name: String, email: String, password: String) {
         val errors = mutableMapOf<String, String>()
-        if (name.trim().isEmpty()) errors["nama"] = "Nama wajib diisi"
-        if (!Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches()) {
-            errors["email"] = "Format email tidak valid"
-        }
-        if (password.length < 8) errors["password"] = "Kata sandi minimal 8 karakter"
+        InputValidators.validatePersonName(name, 2, 60, "Nama")?.let { errors["nama"] = it }
+        InputValidators.validateEmail(email)?.let { errors["email"] = it }
+        InputValidators.validatePassword(password, 8, 72)?.let { errors["password"] = it }
 
         if (errors.isNotEmpty()) {
             _uiState.update { it.copy(fieldErrors = errors) }
@@ -78,7 +77,13 @@ class UserViewModel(
             _uiState.update {
                 it.copy(isSubmitting = true, dialogError = null, fieldErrors = emptyMap(), dialogSuccess = false)
             }
-            when (val res = userRepository.createMempelaiUser(name, email, password)) {
+            when (
+                val res = userRepository.createMempelaiUser(
+                    InputValidators.normalizeSpaces(name),
+                    email.trim().lowercase(),
+                    password
+                )
+            ) {
                 is ApiResult.Success -> {
                     _uiState.update {
                         it.copy(
@@ -104,10 +109,8 @@ class UserViewModel(
 
     fun updateUser(id: Int, name: String, email: String, status: String) {
         val errors = mutableMapOf<String, String>()
-        if (name.trim().isEmpty()) errors["nama"] = "Nama wajib diisi"
-        if (!Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches()) {
-            errors["email"] = "Format email tidak valid"
-        }
+        InputValidators.validatePersonName(name, 2, 60, "Nama")?.let { errors["nama"] = it }
+        InputValidators.validateEmail(email)?.let { errors["email"] = it }
         if (errors.isNotEmpty()) {
             _uiState.update { it.copy(fieldErrors = errors) }
             return
@@ -117,7 +120,14 @@ class UserViewModel(
             _uiState.update {
                 it.copy(isSubmitting = true, dialogError = null, fieldErrors = emptyMap(), dialogSuccess = false)
             }
-            when (val res = userRepository.updateUser(id, name = name, email = email, status = status)) {
+            when (
+                val res = userRepository.updateUser(
+                    id,
+                    name = InputValidators.normalizeSpaces(name),
+                    email = email.trim().lowercase(),
+                    status = status
+                )
+            ) {
                 is ApiResult.Success -> {
                     _uiState.update {
                         it.copy(
@@ -167,6 +177,10 @@ class UserViewModel(
                 }
             }
         }
+    }
+
+    fun clearFieldError(field: String) {
+        _uiState.update { it.copy(fieldErrors = it.fieldErrors - field, dialogError = null) }
     }
 
     fun clearDialogState() {

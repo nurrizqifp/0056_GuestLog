@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.rizqi.guestlog.modeldata.ApiResult
 import com.rizqi.guestlog.modeldata.GuestAttendanceStatusDto
+import com.rizqi.guestlog.modeldata.InputValidators
 import com.rizqi.guestlog.repositori.AttendanceRepository
 import com.rizqi.guestlog.repositori.GreetingRepository
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -42,12 +43,16 @@ class GuestCodeViewModel(
 
     fun onCodeInputChange(value: String) {
         _uiState.update {
-            it.copy(codeInput = value.uppercase().take(8), errorMessage = null, fieldErrors = emptyMap())
+            it.copy(
+                codeInput = InputValidators.sanitizeConfirmationCode(value),
+                errorMessage = null,
+                fieldErrors = emptyMap()
+            )
         }
     }
 
     fun checkCode(overrideCode: String? = null) {
-        val code = (overrideCode ?: _uiState.value.codeInput).trim().uppercase()
+        val code = InputValidators.sanitizeConfirmationCode(overrideCode ?: _uiState.value.codeInput)
         if (code.length != 8) {
             _uiState.update {
                 it.copy(fieldErrors = mapOf("kode" to "Kode konfirmasi harus 8 karakter"))
@@ -93,7 +98,13 @@ class GuestCodeViewModel(
     }
 
     fun onEditStatusHadirChange(value: String) {
-        _uiState.update { it.copy(editStatusHadir = value) }
+        _uiState.update {
+            it.copy(
+                editStatusHadir = value,
+                editJumlahOrang = if (value == "TIDAK_HADIR") "1" else it.editJumlahOrang,
+                fieldErrors = it.fieldErrors - "jumlahOrang"
+            )
+        }
     }
 
     fun onEditJumlahOrangChange(value: String) {
@@ -112,9 +123,11 @@ class GuestCodeViewModel(
         if (code.isBlank()) return
 
         val errors = mutableMapOf<String, String>()
-        val trimmedName = cur.editName.trim()
+        val trimmedName = InputValidators.normalizeSpaces(cur.editName)
         val count = cur.editJumlahOrang.toIntOrNull()
-        if (trimmedName.length !in 3..60) errors["namaTamu"] = "Nama tamu harus 3–60 karakter"
+        InputValidators.validatePersonName(cur.editName, 3, 60, "Nama tamu")?.let {
+            errors["namaTamu"] = it
+        }
         if (count == null || count !in 1..10) errors["jumlahOrang"] = "Jumlah orang harus 1–10"
 
         if (errors.isNotEmpty()) {
@@ -205,13 +218,18 @@ class GuestCodeViewModel(
     fun saveGreeting() {
         val cur = _uiState.value
         val code = cur.activeCode
+        if (code.isBlank()) return
         val trimmed = cur.greetingText.trim()
-        if (trimmed.isEmpty()) {
-            _uiState.update { it.copy(fieldErrors = mapOf("ucapan" to "Ucapan tidak boleh kosong")) }
-            return
-        }
-        if (trimmed.length > 500) {
-            _uiState.update { it.copy(fieldErrors = mapOf("ucapan" to "Ucapan maksimal 500 karakter")) }
+        val greetingErr = InputValidators.validateMeaningfulText(
+            value = cur.greetingText,
+            minLen = 1,
+            maxLen = 500,
+            required = true,
+            label = "Ucapan",
+            minLetters = 1
+        )
+        if (greetingErr != null) {
+            _uiState.update { it.copy(fieldErrors = mapOf("ucapan" to greetingErr)) }
             return
         }
 

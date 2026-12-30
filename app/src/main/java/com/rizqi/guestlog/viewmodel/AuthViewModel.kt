@@ -1,9 +1,9 @@
 package com.rizqi.guestlog.viewmodel
 
-import android.util.Patterns
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.rizqi.guestlog.modeldata.ApiResult
+import com.rizqi.guestlog.modeldata.InputValidators
 import com.rizqi.guestlog.repositori.AuthRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -53,15 +53,11 @@ class AuthViewModel(
         _loginState.update { it.copy(password = value, passwordError = null, errorMessage = null) }
     }
 
-    fun submitLogin() {
+    fun submitLogin(expectedRole: String? = null) {
         val current = _loginState.value
-        val email = current.email.trim()
-        val emailErr = when {
-            email.isEmpty() -> "Email wajib diisi"
-            !Patterns.EMAIL_ADDRESS.matcher(email).matches() -> "Format email tidak valid"
-            else -> null
-        }
-        val passErr = if (current.password.isEmpty()) "Kata sandi wajib diisi" else null
+        val email = current.email.trim().lowercase()
+        val emailErr = InputValidators.validateEmail(email)
+        val passErr = InputValidators.validateLoginPassword(current.password)
 
         if (emailErr != null || passErr != null) {
             _loginState.update { it.copy(emailError = emailErr, passwordError = passErr) }
@@ -72,8 +68,19 @@ class AuthViewModel(
             _loginState.update { it.copy(isLoading = true, errorMessage = null) }
             when (val res = authRepository.login(email, current.password)) {
                 is ApiResult.Success -> {
+                    val actualRole = res.data.user.role
+                    if (!expectedRole.isNullOrBlank() && !actualRole.equals(expectedRole, ignoreCase = true)) {
+                        authRepository.logout()
+                        val msg = if (actualRole.equals("PANITIA", ignoreCase = true)) {
+                            "Akun ini terdaftar sebagai Panitia. Silakan masuk melalui menu Panitia."
+                        } else {
+                            "Akun ini terdaftar sebagai Mempelai. Silakan masuk melalui menu Mempelai."
+                        }
+                        _loginState.update { it.copy(isLoading = false, errorMessage = msg) }
+                        return@launch
+                    }
                     _loginState.update {
-                        it.copy(isLoading = false, loggedInRole = res.data.user.role)
+                        it.copy(isLoading = false, loggedInRole = actualRole)
                     }
                 }
                 is ApiResult.Error -> {
@@ -87,6 +94,12 @@ class AuthViewModel(
                     }
                 }
             }
+        }
+    }
+
+    fun clearLoginErrors() {
+        _loginState.update {
+            it.copy(emailError = null, passwordError = null, errorMessage = null)
         }
     }
 
@@ -114,23 +127,11 @@ class AuthViewModel(
 
     fun submitRegister() {
         val cur = _registerState.value
-        val nama = cur.nama.trim()
-        val email = cur.email.trim()
-        val namaErr = when {
-            nama.isEmpty() -> "Nama lengkap wajib diisi"
-            nama.length > 60 -> "Nama maksimal 60 karakter"
-            else -> null
-        }
-        val emailErr = when {
-            email.isEmpty() -> "Email wajib diisi"
-            !Patterns.EMAIL_ADDRESS.matcher(email).matches() -> "Format email tidak valid"
-            else -> null
-        }
-        val passErr = when {
-            cur.password.length < 8 -> "Kata sandi minimal 8 karakter"
-            cur.password.length > 72 -> "Kata sandi maksimal 72 karakter"
-            else -> null
-        }
+        val nama = InputValidators.normalizeSpaces(cur.nama)
+        val email = cur.email.trim().lowercase()
+        val namaErr = InputValidators.validatePersonName(nama, 2, 60, "Nama lengkap")
+        val emailErr = InputValidators.validateEmail(email)
+        val passErr = InputValidators.validatePassword(cur.password, 8, 72)
         val confirmErr = if (cur.confirmPassword != cur.password) {
             "Konfirmasi kata sandi tidak cocok"
         } else {
@@ -174,5 +175,12 @@ class AuthViewModel(
 
     fun resetRegisterState() {
         _registerState.value = RegisterUiState()
+    }
+
+    fun logout(onComplete: () -> Unit) {
+        viewModelScope.launch {
+            authRepository.logout()
+            onComplete()
+        }
     }
 }

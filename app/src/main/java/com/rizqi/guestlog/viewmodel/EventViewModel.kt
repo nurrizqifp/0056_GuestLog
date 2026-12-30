@@ -6,6 +6,7 @@ import com.rizqi.guestlog.modeldata.ApiResult
 import com.rizqi.guestlog.modeldata.CategoryDto
 import com.rizqi.guestlog.modeldata.EventDto
 import com.rizqi.guestlog.modeldata.EventFormState
+import com.rizqi.guestlog.modeldata.InputValidators
 import com.rizqi.guestlog.modeldata.UserDto
 import com.rizqi.guestlog.modeldata.toCreateRequest
 import com.rizqi.guestlog.modeldata.toFormState
@@ -18,12 +19,11 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.time.LocalDate
 
 data class EventListUiState(
     val events: List<EventDto> = emptyList(),
     val searchQuery: String = "",
-    val selectedStatus: String? = null,
+    val selectedStatus: String? = "AKTIF",
     val isLoading: Boolean = true,
     val errorMessage: String? = null,
     val feedbackMessage: String? = null
@@ -51,10 +51,6 @@ class EventViewModel(
 
     private val _formState = MutableStateFlow(EventFormUiState())
     val formState: StateFlow<EventFormUiState> = _formState.asStateFlow()
-
-    init {
-        loadEvents()
-    }
 
     fun onSearchChange(query: String) {
         _listState.update { it.copy(searchQuery = query) }
@@ -120,9 +116,23 @@ class EventViewModel(
 
             var initialForm = EventFormState()
             var loadError: String? = null
+            var effectiveMempelaiList = mempelaiList
             if (eventId != null && eventId > 0) {
                 when (val detailRes = eventRepository.getEventDetail(eventId)) {
-                    is ApiResult.Success -> initialForm = detailRes.data.toFormState()
+                    is ApiResult.Success -> {
+                        val detail = detailRes.data
+                        initialForm = detail.toFormState()
+                        val ownerId = detail.mempelaiId
+                        if (ownerId != null && effectiveMempelaiList.none { it.id == ownerId }) {
+                            effectiveMempelaiList = effectiveMempelaiList + UserDto(
+                                id = ownerId,
+                                nama = detail.namaAkunMempelai ?: "Akun Mempelai #$ownerId",
+                                email = "Akun nonaktif/belum aktif",
+                                role = "MEMPELAI",
+                                status = "NONAKTIF"
+                            )
+                        }
+                    }
                     is ApiResult.Error -> loadError = detailRes.message
                 }
             }
@@ -130,7 +140,7 @@ class EventViewModel(
             _formState.value = EventFormUiState(
                 form = initialForm,
                 categories = categories,
-                mempelaiUsers = mempelaiList,
+                mempelaiUsers = effectiveMempelaiList,
                 isLoadingOptions = false,
                 errorMessage = loadError
             )
@@ -148,22 +158,47 @@ class EventViewModel(
         val form = current.form
         val errors = mutableMapOf<String, String>()
 
-        if (form.namaAcara.trim().isEmpty()) errors["namaAcara"] = "Nama acara wajib diisi"
-        if (form.namaMempelai.trim().isEmpty()) errors["namaMempelai"] = "Nama mempelai wajib diisi"
+        InputValidators.validateStructuredTitle(
+            value = form.namaAcara,
+            minLen = 3,
+            maxLen = 80,
+            label = "Nama acara"
+        )?.let { errors["namaAcara"] = it }
+        InputValidators.validatePersonName(
+            value = form.namaMempelai,
+            minLen = 3,
+            maxLen = 100,
+            label = "Nama mempelai"
+        )?.let { errors["namaMempelai"] = it }
         if (form.kategoriId == null) errors["kategoriId"] = "Kategori wajib dipilih"
         if (form.mempelaiId == null) errors["mempelaiId"] = "Akun Mempelai wajib dipilih"
-        if (form.lokasi.trim().isEmpty()) errors["lokasi"] = "Lokasi wajib diisi"
+        InputValidators.validateStructuredTitle(
+            value = form.lokasi,
+            minLen = 3,
+            maxLen = 100,
+            label = "Lokasi"
+        )?.let { errors["lokasi"] = it }
+        InputValidators.validateAddress(
+            value = form.alamat,
+            maxLen = 200
+        )?.let { errors["alamat"] = it }
+        InputValidators.validateMeaningfulText(
+            value = form.deskripsi,
+            minLen = 0,
+            maxLen = 250,
+            required = false,
+            label = "Deskripsi"
+        )?.let { errors["deskripsi"] = it }
 
-        val parsedDate = runCatching { LocalDate.parse(form.tanggal.trim()) }.getOrNull()
-        if (parsedDate == null) {
-            errors["tanggal"] = "Format tanggal harus YYYY-MM-DD"
-        } else if (parsedDate.isBefore(LocalDate.now())) {
-            errors["tanggal"] = "Tanggal tidak boleh sebelum hari ini"
-        }
-
-        if (!Regex("""^\d{2}:\d{2}(:\d{2})?$""").matches(form.waktu.trim())) {
-            errors["waktu"] = "Format waktu harus HH:mm"
-        }
+        val allowPastDate = form.id != null && form.tanggal.trim() == form.originalTanggal
+        val allowPastTime = allowPastDate && form.waktu.trim().take(5) == form.originalWaktu
+        InputValidators.validateIsoDate(form.tanggal, allowPast = allowPastDate)
+            ?.let { errors["tanggal"] = it }
+        InputValidators.validateTime24h(
+            value = form.waktu,
+            eventDateIso = form.tanggal.trim(),
+            allowPastTime = allowPastTime
+        )?.let { errors["waktu"] = it }
 
         if (errors.isNotEmpty()) {
             _formState.update { it.copy(fieldErrors = errors) }

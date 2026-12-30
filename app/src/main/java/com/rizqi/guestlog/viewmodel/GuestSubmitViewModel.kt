@@ -4,6 +4,7 @@ import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.rizqi.guestlog.modeldata.ApiResult
+import com.rizqi.guestlog.modeldata.InputValidators
 import com.rizqi.guestlog.modeldata.SubmitAttendanceResponseDto
 import com.rizqi.guestlog.repositori.AttendanceRepository
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -46,7 +47,14 @@ class GuestSubmitViewModel(
     }
 
     fun onStatusHadirChange(value: String) {
-        _uiState.update { it.copy(statusHadir = value, errorMessage = null) }
+        _uiState.update {
+            it.copy(
+                statusHadir = value,
+                jumlahOrang = if (value == "TIDAK_HADIR") "1" else it.jumlahOrang,
+                fieldErrors = it.fieldErrors - "jumlahOrang",
+                errorMessage = null
+            )
+        }
     }
 
     fun onJumlahOrangChange(value: String) {
@@ -69,11 +77,11 @@ class GuestSubmitViewModel(
     fun submit() {
         val cur = _uiState.value
         val errors = mutableMapOf<String, String>()
-        val trimmedName = cur.namaTamu.trim()
+        val trimmedName = InputValidators.normalizeSpaces(cur.namaTamu)
         val count = cur.jumlahOrang.toIntOrNull()
 
-        if (trimmedName.length !in 3..60) {
-            errors["namaTamu"] = "Nama tamu harus 3–60 karakter"
+        InputValidators.validatePersonName(cur.namaTamu, 3, 60, "Nama tamu")?.let {
+            errors["namaTamu"] = it
         }
         if (count == null || count !in 1..10) {
             errors["jumlahOrang"] = "Jumlah orang harus 1–10"

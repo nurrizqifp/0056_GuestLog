@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.rizqi.guestlog.modeldata.ApiResult
 import com.rizqi.guestlog.modeldata.EventDto
 import com.rizqi.guestlog.modeldata.MempelaiGreetingDto
+import com.rizqi.guestlog.modeldata.resolveTargetEvent
 import com.rizqi.guestlog.repositori.EventRepository
 import com.rizqi.guestlog.repositori.GreetingRepository
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -38,15 +39,11 @@ class MempelaiGreetingViewModel(
             when (val evRes = eventRepository.getMempelaiEvents()) {
                 is ApiResult.Success -> {
                     val list = evRes.data
-                    val target = when {
-                        eventId != null && eventId > 0 -> list.firstOrNull { it.id == eventId }
-                            ?: list.firstOrNull { it.status == "AKTIF" }
-                            ?: list.firstOrNull()
-                        _uiState.value.eventId > 0 -> list.firstOrNull { it.id == _uiState.value.eventId }
-                            ?: list.firstOrNull { it.status == "AKTIF" }
-                            ?: list.firstOrNull()
-                        else -> list.firstOrNull { it.status == "AKTIF" } ?: list.firstOrNull()
-                    }
+                    val target = resolveTargetEvent(
+                        events = list,
+                        requestedId = eventId,
+                        currentId = _uiState.value.eventId
+                    )
                     _uiState.update {
                         it.copy(
                             events = list,

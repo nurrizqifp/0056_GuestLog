@@ -9,8 +9,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.rizqi.guestlog.modeldata.ApiResult
 import com.rizqi.guestlog.modeldata.EventDto
+import com.rizqi.guestlog.modeldata.InputValidators
 import com.rizqi.guestlog.modeldata.ManualAttendanceRequest
 import com.rizqi.guestlog.modeldata.PanitiaAttendanceDto
+import com.rizqi.guestlog.modeldata.resolveTargetEvent
 import com.rizqi.guestlog.repositori.AttendanceRepository
 import com.rizqi.guestlog.repositori.EventRepository
 import com.rizqi.guestlog.repositori.LocalFileRepository
@@ -51,7 +53,8 @@ data class VerificationDetailUiState(
     val rejectReasonError: String? = null,
     val errorMessage: String? = null,
     val feedbackMessage: String? = null,
-    val deletedSuccess: Boolean = false
+    val deletedSuccess: Boolean = false,
+    val actionCompletedTick: Int = 0
 )
 
 class VerificationViewModel(
@@ -72,15 +75,11 @@ class VerificationViewModel(
             when (val evRes = eventRepository.getPanitiaEvents()) {
                 is ApiResult.Success -> {
                     val list = evRes.data
-                    val target = when {
-                        eventId != null && eventId > 0 -> list.firstOrNull { it.id == eventId }
-                            ?: list.firstOrNull { it.status == "AKTIF" }
-                            ?: list.firstOrNull()
-                        _listState.value.eventId > 0 -> list.firstOrNull { it.id == _listState.value.eventId }
-                            ?: list.firstOrNull { it.status == "AKTIF" }
-                            ?: list.firstOrNull()
-                        else -> list.firstOrNull { it.status == "AKTIF" } ?: list.firstOrNull()
-                    }
+                    val target = resolveTargetEvent(
+                        events = list,
+                        requestedId = eventId,
+                        currentId = _listState.value.eventId
+                    )
                     _listState.update {
                         it.copy(
                             events = list,
@@ -149,13 +148,21 @@ class VerificationViewModel(
         alasan: String
     ) {
         val errors = mutableMapOf<String, String>()
-        val trimmedName = namaTamu.trim()
+        val trimmedName = InputValidators.normalizeSpaces(namaTamu)
         val count = jumlahOrangText.toIntOrNull()
         val trimmedNote = alasan.trim()
 
-        if (trimmedName.length !in 3..60) errors["namaTamu"] = "Nama tamu harus 3–60 karakter"
+        InputValidators.validatePersonName(namaTamu, 3, 60, "Nama tamu")?.let {
+            errors["namaTamu"] = it
+        }
         if (count == null || count !in 1..10) errors["jumlahOrang"] = "Jumlah orang harus 1–10"
-        if (trimmedNote.isEmpty()) errors["alasan"] = "Catatan input manual wajib diisi"
+        InputValidators.validateMeaningfulText(
+            value = alasan,
+            minLen = 3,
+            maxLen = 200,
+            required = true,
+            label = "Catatan input manual"
+        )?.let { errors["alasan"] = it }
 
         if (errors.isNotEmpty()) {
             _listState.update { it.copy(manualFieldErrors = errors) }
@@ -202,6 +209,12 @@ class VerificationViewModel(
                     }
                 }
             }
+        }
+    }
+
+    fun clearManualFieldError(field: String) {
+        _listState.update {
+            it.copy(manualFieldErrors = it.manualFieldErrors - field, manualDialogError = null)
         }
     }
 
@@ -306,9 +319,18 @@ class VerificationViewModel(
     }
 
     fun verify(attendanceId: Int, statusVerifikasi: String, alasan: String?) {
-        if (statusVerifikasi == "DITOLAK" && alasan.isNullOrBlank()) {
-            _detailState.update { it.copy(rejectReasonError = "Alasan penolakan wajib diisi") }
-            return
+        if (statusVerifikasi == "DITOLAK") {
+            val reasonErr = InputValidators.validateMeaningfulText(
+                value = alasan.orEmpty(),
+                minLen = 3,
+                maxLen = 200,
+                required = true,
+                label = "Alasan penolakan"
+            )
+            if (reasonErr != null) {
+                _detailState.update { it.copy(rejectReasonError = reasonErr) }
+                return
+            }
         }
 
         viewModelScope.launch {
@@ -321,7 +343,8 @@ class VerificationViewModel(
                         it.copy(
                             attendance = res.data,
                             isSubmittingAction = false,
-                            feedbackMessage = "Status berhasil diubah menjadi ${res.data.statusVerifikasi}."
+                            feedbackMessage = "Status berhasil diubah menjadi ${res.data.statusVerifikasi}.",
+                            actionCompletedTick = it.actionCompletedTick + 1
                         )
                     }
                     refreshAttendances()
@@ -356,6 +379,10 @@ class VerificationViewModel(
                 }
             }
         }
+    }
+
+    fun clearRejectReasonError() {
+        _detailState.update { it.copy(rejectReasonError = null) }
     }
 
     fun clearDetailFeedback() {

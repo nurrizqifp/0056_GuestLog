@@ -32,6 +32,9 @@ object GuestLogViewModelProvider {
             )
         }
         initializer {
+            EventDetailViewModel(guestLogApplication().container.eventRepository)
+        }
+        initializer {
             CategoryViewModel(guestLogApplication().container.categoryRepository)
         }
         initializer {
